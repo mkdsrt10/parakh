@@ -6,6 +6,7 @@ Built by team FoundationAgents for BUILD 2036, the TiE Global Summit 2026 hackat
 
 - **Live demo:** https://mkdsrt10.github.io/parakh/ (press **Guided tour**)
 - **Demo video (1 minute):** https://mkdsrt10.github.io/parakh/walkthrough.mp4
+- **Technical paper:** [Ranking parts for inspection with a frozen tabular foundation model](paper/README.md)
 - **How it works:** a pretrained tabular foundation model ([TabICLv2](https://github.com/soda-inria/tabicl)) reads the plant's past cycles and their pass/fail results as examples, then scores new cycles. Its weights stay frozen.
 
 ## What is in this repository
@@ -18,6 +19,7 @@ Built by team FoundationAgents for BUILD 2036, the TiE Global Summit 2026 hackat
 | `benchmark/` | Reproducible benchmark on three public datasets, with every individual run |
 | `sample_data/` | A sample plant export built from the public AI4I 2020 dataset |
 | `tests/` | Automated tests |
+| `paper/` | Technical paper with methods, results and limitations. Built from the benchmark outputs |
 
 ## Run it
 

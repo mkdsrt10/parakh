@@ -5,6 +5,7 @@
 Built by team FoundationAgents for BUILD 2036, the TiE Global Summit 2026 hackathon (Frontier 04: Manufacturing Renaissance).
 
 - **Live demo:** https://mkdsrt10.github.io/parakh/ (press **Guided tour**)
+- **Demo video (1 minute):** https://mkdsrt10.github.io/parakh/walkthrough.mp4
 - **How it works:** a pretrained tabular foundation model ([TabICLv2](https://github.com/soda-inria/tabicl)) reads the plant's past cycles and their pass/fail results as examples, then scores new cycles. Its weights stay frozen.
 
 ## What is in this repository

@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.ckpt
+data/
+secom.zip
+queue.csv
+.DS_Store
+node_modules/
+# superseded first-draft dashboard (kept locally)
+dashboard.html
+dashboard.template.html
+dashboard.png
+factory-deployment.png
+render-dashboard.mjs

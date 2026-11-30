@@ -1,0 +1,10 @@
+[project]
+name = "foundationagents"
+version = "0.1.0"
+description = "Rank today's production records by failure risk with a frozen tabular foundation model (TabICLv2)."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["slow: needs the TabICLv2 checkpoint (set FOUNDATIONAGENTS_CHECKPOINT)"]

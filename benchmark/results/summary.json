@@ -1,0 +1,1702 @@
+{
+ "generatedAt": "2026-11-30T07:59:27+00:00",
+ "protocol": {
+  "task": "binary failure prediction, evaluated as a ranking for an inspection budget",
+  "quick": false,
+  "contextSizes": [
+   100,
+   200,
+   400,
+   800,
+   1600
+  ],
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "secom": "Rows sorted by timestamp. Rolling origin: test windows = rows in [62.5%,75%), [75%,87.5%), [87.5%,100%) (chronological boundaries moved back to not split equal timestamps); context = the n most recent records before each window (n <= available); seed 0. Primary split: test = latest 25% (as ../benchmark.py), n in {100,200,400,800,1175=all earlier}. Preprocessing fitted on context only: keep columns >=50% non-missing and non-zero std, median impute, SelectKBest(f_classif, k=min(64, kept)).",
+  "ai4i": "Inputs: Type (L=0,M=1,H=2), air temp, process temp, rpm, torque, tool wear. Dropped: UDI, Product ID, TWF/HDF/PWF/OSF/RNF (leakage). Fixed stratified test of 2,000 rows (train_test_split random_state=0); context = stratified draw of n rows from the remaining 8,000 (random_state=seed); no further preprocessing.",
+  "aps": "Official test set (16,000) -> fixed stratified 4,000-row subsample (random_state=0); context = stratified draw of n rows from the official 60,000-row training set (random_state=seed). 'na' -> missing; SECOM preprocessing rule fitted on context only (up to 64 features).",
+  "contextDraw": "stratified; if <2 positives, redraw with random_state=seed+1000*k (count recorded as contextRedraws)",
+  "models": {
+   "TabICLv2": "TabICLClassifier(checkpoint tabicl-classifier-v2-20260212, n_estimators=4, device=cpu, random_state=seed); no tuning",
+   "GB default": "HistGradientBoostingClassifier(random_state=seed)",
+   "GB tuned": {
+    "search": "RandomizedSearchCV n_iter=20, StratifiedKFold(min(3,#pos), shuffle, random_state=seed), scoring=average_precision, refit on full context",
+    "space": {
+     "learning_rate": "loguniform(0.01,0.3)",
+     "max_leaf_nodes": [
+      7,
+      15,
+      31,
+      63
+     ],
+     "max_depth": [
+      null,
+      3,
+      5,
+      8
+     ],
+     "min_samples_leaf": [
+      5,
+      10,
+      20,
+      40
+     ],
+     "l2_regularization": [
+      0,
+      0.1,
+      1,
+      10
+     ],
+     "max_iter": [
+      50,
+      100,
+      200,
+      400
+     ]
+    },
+    "fallback": "default HGB if <2 positives or all configs fail"
+   },
+   "Logistic regression": "StandardScaler + LogisticRegression(class_weight='balanced', max_iter=5000)",
+   "Random": "analytic: AP = test prevalence, recall@k% = k%"
+  },
+  "metrics": "average precision, ROC AUC, recall@10%/20% = fraction of test failures in the top ceil(frac*n_test) scores (ties at cut-off split fractionally), seconds = wall-clock fit+predict (+ tuning for GB tuned) on shared CPU",
+  "paired": "per (dataset, n): count of runs where TabICLv2 > / = / < GB tuned on the metric (same context, same test)",
+  "std": "sample std (ddof=1) across runs"
+ },
+ "versions": {
+  "tabicl": "2.2.0",
+  "scikit-learn": "1.9.1",
+  "torch": "2.15.0",
+  "numpy": "2.5.5",
+  "pandas": "3.1.1",
+  "scipy": "1.18.1",
+  "python": "3.12.14"
+ },
+ "sha256": {
+  "secom.zip": "eea568baf3c2229096d7d294cf0b096b5502bd96d92c0b80a65b84714059be8e",
+  "ai4i2020.csv": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e",
+  "aps_failure_training_set.csv": "bb484302e3a3a1c8ef5e1f0129c4dc7cbd58f350867f95b575461ca21ab6b9da",
+  "aps_failure_test_set.csv": "2cdf6f7661c7b4c63333c93cdec36a3a82350176b604a2312cf82799fb2712f3",
+  "checkpoint": "bdc7dbd5e4ff21f8f0456fcf90c6b7cdf72dbea960f2d05b19bec19f9b3d4ed0"
+ },
+ "datasets": [
+  {
+   "key": "secom",
+   "name": "UCI SECOM (semiconductor line)",
+   "kind": "real",
+   "source": "https://archive.ics.uci.edu/dataset/179/secom",
+   "rows": 1567,
+   "features": 590,
+   "testRows": 392,
+   "testFailures": 24,
+   "prevalence": 0.061224489795918366,
+   "random": {
+    "averagePrecision": 0.061224489795918366,
+    "recall10": 0.1,
+    "recall20": 0.2,
+    "rollingPrevalence": {
+     "window1": 0.02040816326530612,
+     "window2": 0.10256410256410256,
+     "window3": 0.02030456852791878
+    }
+   },
+   "curve": [
+    {
+     "contextSize": 100,
+     "model": "TabICLv2",
+     "runs": 3,
+     "apMean": 0.14655555534777395,
+     "apStd": 0.12466228509589268,
+     "aucMean": 0.6585489272349699,
+     "aucStd": 0.1905163438885033,
+     "recall10Mean": 0.18333333333333335,
+     "recall10Std": 0.2753785273643051,
+     "recall20Mean": 0.3,
+     "recall20Std": 0.18027756377319948,
+     "secondsMean": 2.1443179859779775
+    },
+    {
+     "contextSize": 100,
+     "model": "GB default",
+     "runs": 3,
+     "apMean": 0.06036479992732525,
+     "apStd": 0.02599137248822601,
+     "aucMean": 0.6060383049592893,
+     "aucStd": 0.15070765580427534,
+     "recall10Mean": 0.0,
+     "recall10Std": 0.0,
+     "recall20Mean": 0.35000000000000003,
+     "recall20Std": 0.2598076211353316,
+     "secondsMean": 0.21398655569646508
+    },
+    {
+     "contextSize": 100,
+     "model": "GB tuned",
+     "runs": 3,
+     "apMean": 0.06406854597783589,
+     "apStd": 0.03882534608060014,
+     "aucMean": 0.6050229279751624,
+     "aucStd": 0.11759355443252785,
+     "recall10Mean": 0.049999999999999996,
+     "recall10Std": 0.08660254037844387,
+     "recall20Mean": 0.31666666666666665,
+     "recall20Std": 0.16072751268321592,
+     "secondsMean": 3.1843684583824747,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 100,
+     "model": "Logistic regression",
+     "runs": 3,
+     "apMean": 0.08446864264966408,
+     "apStd": 0.05605817964992344,
+     "aucMean": 0.55038010424377,
+     "aucStd": 0.10229526527925045,
+     "recall10Mean": 0.15,
+     "recall10Std": 0.13228756555322954,
+     "recall20Mean": 0.26666666666666666,
+     "recall20Std": 0.2516611478423583,
+     "secondsMean": 0.003956250341919561
+    },
+    {
+     "contextSize": 200,
+     "model": "TabICLv2",
+     "runs": 3,
+     "apMean": 0.14573754192208185,
+     "apStd": 0.1275088366701073,
+     "aucMean": 0.5983214362817667,
+     "aucStd": 0.08133889237945534,
+     "recall10Mean": 0.15,
+     "recall10Std": 0.13228756555322954,
+     "recall20Mean": 0.2333333333333333,
+     "recall20Std": 0.2516611478423583,
+     "secondsMean": 1.5502210280004267
+    },
+    {
+     "contextSize": 200,
+     "model": "GB default",
+     "runs": 3,
+     "apMean": 0.046868301476102665,
+     "apStd": 0.03846247439128285,
+     "aucMean": 0.4456541476478329,
+     "aucStd": 0.1902865635155985,
+     "recall10Mean": 0.0,
+     "recall10Std": 0.0,
+     "recall20Mean": 0.11666666666666665,
+     "recall20Std": 0.12583057392117916,
+     "secondsMean": 0.25332929197854054
+    },
+    {
+     "contextSize": 200,
+     "model": "GB tuned",
+     "runs": 3,
+     "apMean": 0.05261990056983786,
+     "apStd": 0.045409963642445664,
+     "aucMean": 0.4831886411300272,
+     "aucStd": 0.1437020537049951,
+     "recall10Mean": 0.016666666666666666,
+     "recall10Std": 0.028867513459481294,
+     "recall20Mean": 0.15,
+     "recall20Std": 0.13228756555322954,
+     "secondsMean": 2.6931340693263337,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 200,
+     "model": "Logistic regression",
+     "runs": 3,
+     "apMean": 0.0795435519894823,
+     "apStd": 0.04867957337445595,
+     "aucMean": 0.4266004168722757,
+     "aucStd": 0.10010146993809989,
+     "recall10Mean": 0.21666666666666667,
+     "recall10Std": 0.05773502691896258,
+     "recall20Mean": 0.2833333333333333,
+     "recall20Std": 0.05773502691896256,
+     "secondsMean": 0.004010944316784541
+    },
+    {
+     "contextSize": 400,
+     "model": "TabICLv2",
+     "runs": 3,
+     "apMean": 0.19080700621857072,
+     "apStd": 0.16625668633571974,
+     "aucMean": 0.7188869150423556,
+     "aucStd": 0.182960078840982,
+     "recall10Mean": 0.3,
+     "recall10Std": 0.18027756377319948,
+     "recall20Mean": 0.5,
+     "recall20Std": 0.4330127018922193,
+     "secondsMean": 2.0362543610002226
+    },
+    {
+     "contextSize": 400,
+     "model": "GB default",
+     "runs": 3,
+     "apMean": 0.16491766985333386,
+     "apStd": 0.16736863379912026,
+     "aucMean": 0.6161402330578173,
+     "aucStd": 0.1953896153937772,
+     "recall10Mean": 0.18333333333333335,
+     "recall10Std": 0.2753785273643051,
+     "recall20Mean": 0.25,
+     "recall20Std": 0.25,
+     "secondsMean": 0.497685236002629
+    },
+    {
+     "contextSize": 400,
+     "model": "GB tuned",
+     "runs": 3,
+     "apMean": 0.1992112641684013,
+     "apStd": 0.18774812983213857,
+     "aucMean": 0.6776994741549469,
+     "aucStd": 0.09398668194065422,
+     "recall10Mean": 0.19999999999999998,
+     "recall10Std": 0.2645751311064591,
+     "recall20Mean": 0.5833333333333334,
+     "recall20Std": 0.28867513459481287,
+     "secondsMean": 3.635853403015062,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 400,
+     "model": "Logistic regression",
+     "runs": 3,
+     "apMean": 0.11646677936618034,
+     "apStd": 0.09083527127727728,
+     "aucMean": 0.616159038572251,
+     "aucStd": 0.05905240397484484,
+     "recall10Mean": 0.25,
+     "recall10Std": 0.25,
+     "recall20Mean": 0.3666666666666667,
+     "recall20Std": 0.12583057392117916,
+     "secondsMean": 0.005311471992172301
+    },
+    {
+     "contextSize": 800,
+     "model": "TabICLv2",
+     "runs": 3,
+     "apMean": 0.16767206782157196,
+     "apStd": 0.1184685377455975,
+     "aucMean": 0.7243638302903199,
+     "aucStd": 0.1914353195234946,
+     "recall10Mean": 0.21666666666666667,
+     "recall10Std": 0.25658007197234417,
+     "recall20Mean": 0.5166666666666667,
+     "recall20Std": 0.41932485418030413,
+     "secondsMean": 3.199624444707297
+    },
+    {
+     "contextSize": 800,
+     "model": "GB default",
+     "runs": 3,
+     "apMean": 0.12672317048493234,
+     "apStd": 0.09377575298156726,
+     "aucMean": 0.6099303370959782,
+     "aucStd": 0.26914125460221966,
+     "recall10Mean": 0.2833333333333333,
+     "recall10Std": 0.4072263907623539,
+     "recall20Mean": 0.39999999999999997,
+     "recall20Std": 0.30413812651491096,
+     "secondsMean": 0.8132798886314655
+    },
+    {
+     "contextSize": 800,
+     "model": "GB tuned",
+     "runs": 3,
+     "apMean": 0.1515966638393995,
+     "apStd": 0.1381526169329978,
+     "aucMean": 0.6615602665720864,
+     "aucStd": 0.19511258841473766,
+     "recall10Mean": 0.2833333333333333,
+     "recall10Std": 0.4072263907623539,
+     "recall20Mean": 0.3833333333333333,
+     "recall20Std": 0.32145502536643183,
+     "secondsMean": 5.436930819336946,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 800,
+     "model": "Logistic regression",
+     "runs": 3,
+     "apMean": 0.17424553911282423,
+     "apStd": 0.15524178208022127,
+     "aucMean": 0.6408566776667489,
+     "aucStd": 0.11937273541171067,
+     "recall10Mean": 0.21666666666666667,
+     "recall10Std": 0.25658007197234417,
+     "recall20Mean": 0.39999999999999997,
+     "recall20Std": 0.17320508075688773,
+     "secondsMean": 0.010096180990027884
+    }
+   ],
+   "paired": [
+    {
+     "contextSize": 100,
+     "metric": "averagePrecision",
+     "tabiclWins": 2,
+     "ties": 0,
+     "gbTunedWins": 1
+    },
+    {
+     "contextSize": 100,
+     "metric": "recall20",
+     "tabiclWins": 0,
+     "ties": 2,
+     "gbTunedWins": 1
+    },
+    {
+     "contextSize": 200,
+     "metric": "averagePrecision",
+     "tabiclWins": 3,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 200,
+     "metric": "recall20",
+     "tabiclWins": 1,
+     "ties": 2,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 400,
+     "metric": "averagePrecision",
+     "tabiclWins": 2,
+     "ties": 0,
+     "gbTunedWins": 1
+    },
+    {
+     "contextSize": 400,
+     "metric": "recall20",
+     "tabiclWins": 1,
+     "ties": 1,
+     "gbTunedWins": 1
+    },
+    {
+     "contextSize": 800,
+     "metric": "averagePrecision",
+     "tabiclWins": 2,
+     "ties": 0,
+     "gbTunedWins": 1
+    },
+    {
+     "contextSize": 800,
+     "metric": "recall20",
+     "tabiclWins": 2,
+     "ties": 1,
+     "gbTunedWins": 0
+    }
+   ],
+   "curveNote": "curve/paired = rolling origin, 3 chronological test windows of 12.5% each; testRows/testFailures/prevalence/random refer to the primary latest-25% split",
+   "windows": {
+    "window1": {
+     "start": "2008-09-21T08:49:00",
+     "end": "2008-09-29T11:13:00",
+     "rows": 196,
+     "failures": 4
+    },
+    "window2": {
+     "start": "2008-09-29T11:53:00",
+     "end": "2008-10-06T16:50:00",
+     "rows": 195,
+     "failures": 20
+    },
+    "window3": {
+     "start": "2008-10-06T17:26:00",
+     "end": "2008-10-17T06:07:00",
+     "rows": 197,
+     "failures": 4
+    }
+   },
+   "primarySplit": {
+    "note": "Single split identical to ../benchmark.py (test = latest 25%), context = n most recent earlier records; 1,175 = all earlier records. One run per n.",
+    "curve": [
+     {
+      "contextSize": 100,
+      "model": "TabICLv2",
+      "runs": 1,
+      "apMean": 0.11013660354237349,
+      "apStd": 0.0,
+      "aucMean": 0.4525588768115941,
+      "aucStd": 0.0,
+      "recall10Mean": 0.08333333333333333,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.125,
+      "recall20Std": 0.0,
+      "secondsMean": 1.5569399580126628
+     },
+     {
+      "contextSize": 100,
+      "model": "GB default",
+      "runs": 1,
+      "apMean": 0.06099167367537311,
+      "apStd": 0.0,
+      "aucMean": 0.482223731884058,
+      "aucStd": 0.0,
+      "recall10Mean": 0.08333333333333333,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.125,
+      "recall20Std": 0.0,
+      "secondsMean": 0.08846729109063745
+     },
+     {
+      "contextSize": 100,
+      "model": "GB tuned",
+      "runs": 1,
+      "apMean": 0.07240119154481639,
+      "apStd": 0.0,
+      "aucMean": 0.51171875,
+      "aucStd": 0.0,
+      "recall10Mean": 0.16666666666666666,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.25,
+      "recall20Std": 0.0,
+      "secondsMean": 0.9694082919741049,
+      "tuningFallbacks": 0
+     },
+     {
+      "contextSize": 100,
+      "model": "Logistic regression",
+      "runs": 1,
+      "apMean": 0.10040357445455576,
+      "apStd": 0.0,
+      "aucMean": 0.5401947463768115,
+      "aucStd": 0.0,
+      "recall10Mean": 0.2916666666666667,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.3333333333333333,
+      "recall20Std": 0.0,
+      "secondsMean": 0.0030472499784082174
+     },
+     {
+      "contextSize": 200,
+      "model": "TabICLv2",
+      "runs": 1,
+      "apMean": 0.06730742072207468,
+      "apStd": 0.0,
+      "aucMean": 0.5210597826086957,
+      "aucStd": 0.0,
+      "recall10Mean": 0.08333333333333333,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.20833333333333334,
+      "recall20Std": 0.0,
+      "secondsMean": 1.8593517080880702
+     },
+     {
+      "contextSize": 200,
+      "model": "GB default",
+      "runs": 1,
+      "apMean": 0.05234936157991045,
+      "apStd": 0.0,
+      "aucMean": 0.41564764492753625,
+      "aucStd": 0.0,
+      "recall10Mean": 0.041666666666666664,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.125,
+      "recall20Std": 0.0,
+      "secondsMean": 0.1556380830006674
+     },
+     {
+      "contextSize": 200,
+      "model": "GB tuned",
+      "runs": 1,
+      "apMean": 0.05718257664709927,
+      "apStd": 0.0,
+      "aucMean": 0.4429347826086957,
+      "aucStd": 0.0,
+      "recall10Mean": 0.08333333333333333,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.16666666666666666,
+      "recall20Std": 0.0,
+      "secondsMean": 2.0491501659853384,
+      "tuningFallbacks": 0
+     },
+     {
+      "contextSize": 200,
+      "model": "Logistic regression",
+      "runs": 1,
+      "apMean": 0.0728788386769531,
+      "apStd": 0.0,
+      "aucMean": 0.4983016304347826,
+      "aucStd": 0.0,
+      "recall10Mean": 0.125,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.2916666666666667,
+      "recall20Std": 0.0,
+      "secondsMean": 0.0036497500259429216
+     },
+     {
+      "contextSize": 400,
+      "model": "TabICLv2",
+      "runs": 1,
+      "apMean": 0.0777472999488605,
+      "apStd": 0.0,
+      "aucMean": 0.5705389492753623,
+      "aucStd": 0.0,
+      "recall10Mean": 0.125,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.25,
+      "recall20Std": 0.0,
+      "secondsMean": 2.294072207994759
+     },
+     {
+      "contextSize": 400,
+      "model": "GB default",
+      "runs": 1,
+      "apMean": 0.07458951135434783,
+      "apStd": 0.0,
+      "aucMean": 0.5421195652173914,
+      "aucStd": 0.0,
+      "recall10Mean": 0.125,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.3333333333333333,
+      "recall20Std": 0.0,
+      "secondsMean": 0.4497385420836508
+     },
+     {
+      "contextSize": 400,
+      "model": "GB tuned",
+      "runs": 1,
+      "apMean": 0.082434720723857,
+      "apStd": 0.0,
+      "aucMean": 0.5899003623188406,
+      "aucStd": 0.0,
+      "recall10Mean": 0.125,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.2916666666666667,
+      "recall20Std": 0.0,
+      "secondsMean": 3.100571542046964,
+      "tuningFallbacks": 0
+     },
+     {
+      "contextSize": 400,
+      "model": "Logistic regression",
+      "runs": 1,
+      "apMean": 0.14114159612040375,
+      "apStd": 0.0,
+      "aucMean": 0.6807065217391304,
+      "aucStd": 0.0,
+      "recall10Mean": 0.25,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.3333333333333333,
+      "recall20Std": 0.0,
+      "secondsMean": 0.005912958062253892
+     },
+     {
+      "contextSize": 800,
+      "model": "TabICLv2",
+      "runs": 1,
+      "apMean": 0.11218207501719349,
+      "apStd": 0.0,
+      "aucMean": 0.6261322463768116,
+      "aucStd": 0.0,
+      "recall10Mean": 0.16666666666666666,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.4166666666666667,
+      "recall20Std": 0.0,
+      "secondsMean": 3.566817499930039
+     },
+     {
+      "contextSize": 800,
+      "model": "GB default",
+      "runs": 1,
+      "apMean": 0.090262112569531,
+      "apStd": 0.0,
+      "aucMean": 0.5743885869565217,
+      "aucStd": 0.0,
+      "recall10Mean": 0.125,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.2916666666666667,
+      "recall20Std": 0.0,
+      "secondsMean": 0.8360594999976456
+     },
+     {
+      "contextSize": 800,
+      "model": "GB tuned",
+      "runs": 1,
+      "apMean": 0.08919624494465815,
+      "apStd": 0.0,
+      "aucMean": 0.5805027173913043,
+      "aucStd": 0.0,
+      "recall10Mean": 0.125,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.20833333333333334,
+      "recall20Std": 0.0,
+      "secondsMean": 4.655485499999486,
+      "tuningFallbacks": 0
+     },
+     {
+      "contextSize": 800,
+      "model": "Logistic regression",
+      "runs": 1,
+      "apMean": 0.09591457904898462,
+      "apStd": 0.0,
+      "aucMean": 0.5790307971014492,
+      "aucStd": 0.0,
+      "recall10Mean": 0.16666666666666666,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.25,
+      "recall20Std": 0.0,
+      "secondsMean": 0.008719500037841499
+     },
+     {
+      "contextSize": 1175,
+      "model": "TabICLv2",
+      "runs": 1,
+      "apMean": 0.07722606556673606,
+      "apStd": 0.0,
+      "aucMean": 0.5516304347826086,
+      "aucStd": 0.0,
+      "recall10Mean": 0.125,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.25,
+      "recall20Std": 0.0,
+      "secondsMean": 4.940943208988756
+     },
+     {
+      "contextSize": 1175,
+      "model": "GB default",
+      "runs": 1,
+      "apMean": 0.08391332014991804,
+      "apStd": 0.0,
+      "aucMean": 0.5675951086956522,
+      "aucStd": 0.0,
+      "recall10Mean": 0.16666666666666666,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.2916666666666667,
+      "recall20Std": 0.0,
+      "secondsMean": 0.8713833750225604
+     },
+     {
+      "contextSize": 1175,
+      "model": "GB tuned",
+      "runs": 1,
+      "apMean": 0.06551800354908831,
+      "apStd": 0.0,
+      "aucMean": 0.47033514492753625,
+      "aucStd": 0.0,
+      "recall10Mean": 0.16666666666666666,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.25,
+      "recall20Std": 0.0,
+      "secondsMean": 7.156694624922238,
+      "tuningFallbacks": 0
+     },
+     {
+      "contextSize": 1175,
+      "model": "Logistic regression",
+      "runs": 1,
+      "apMean": 0.11059774403627064,
+      "apStd": 0.0,
+      "aucMean": 0.6192255434782609,
+      "aucStd": 0.0,
+      "recall10Mean": 0.16666666666666666,
+      "recall10Std": 0.0,
+      "recall20Mean": 0.4583333333333333,
+      "recall20Std": 0.0,
+      "secondsMean": 0.01515658397693187
+     }
+    ],
+    "paired": [
+     {
+      "contextSize": 100,
+      "metric": "averagePrecision",
+      "tabiclWins": 1,
+      "ties": 0,
+      "gbTunedWins": 0
+     },
+     {
+      "contextSize": 100,
+      "metric": "recall20",
+      "tabiclWins": 0,
+      "ties": 0,
+      "gbTunedWins": 1
+     },
+     {
+      "contextSize": 200,
+      "metric": "averagePrecision",
+      "tabiclWins": 1,
+      "ties": 0,
+      "gbTunedWins": 0
+     },
+     {
+      "contextSize": 200,
+      "metric": "recall20",
+      "tabiclWins": 1,
+      "ties": 0,
+      "gbTunedWins": 0
+     },
+     {
+      "contextSize": 400,
+      "metric": "averagePrecision",
+      "tabiclWins": 0,
+      "ties": 0,
+      "gbTunedWins": 1
+     },
+     {
+      "contextSize": 400,
+      "metric": "recall20",
+      "tabiclWins": 0,
+      "ties": 0,
+      "gbTunedWins": 1
+     },
+     {
+      "contextSize": 800,
+      "metric": "averagePrecision",
+      "tabiclWins": 1,
+      "ties": 0,
+      "gbTunedWins": 0
+     },
+     {
+      "contextSize": 800,
+      "metric": "recall20",
+      "tabiclWins": 1,
+      "ties": 0,
+      "gbTunedWins": 0
+     },
+     {
+      "contextSize": 1175,
+      "metric": "averagePrecision",
+      "tabiclWins": 1,
+      "ties": 0,
+      "gbTunedWins": 0
+     },
+     {
+      "contextSize": 1175,
+      "metric": "recall20",
+      "tabiclWins": 0,
+      "ties": 1,
+      "gbTunedWins": 0
+     }
+    ]
+   },
+   "contextRedraws": 0
+  },
+  {
+   "key": "ai4i",
+   "name": "AI4I 2020 Predictive Maintenance",
+   "kind": "synthetic",
+   "source": "https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset",
+   "rows": 10000,
+   "features": 6,
+   "testRows": 2000,
+   "testFailures": 68,
+   "prevalence": 0.034,
+   "random": {
+    "averagePrecision": 0.034,
+    "recall10": 0.1,
+    "recall20": 0.2
+   },
+   "curve": [
+    {
+     "contextSize": 100,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.34198354977858453,
+     "apStd": 0.08422828647210182,
+     "aucMean": 0.8850254232127635,
+     "aucStd": 0.028934859860175677,
+     "recall10Mean": 0.6132352941176471,
+     "recall10Std": 0.08086006823130559,
+     "recall20Mean": 0.7794117647058824,
+     "recall20Std": 0.08376474260115227,
+     "secondsMean": 1.410173449886497
+    },
+    {
+     "contextSize": 100,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.12879013238004924,
+     "apStd": 0.052382425690340746,
+     "aucMean": 0.7418759895262452,
+     "aucStd": 0.08939992292472325,
+     "recall10Mean": 0.3919674688057041,
+     "recall10Std": 0.12997765522097618,
+     "recall20Mean": 0.5416694838855083,
+     "recall20Std": 0.14031711215482298,
+     "secondsMean": 0.16719392482191325
+    },
+    {
+     "contextSize": 100,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.17832567447776085,
+     "apStd": 0.073476704209825,
+     "aucMean": 0.781750852514919,
+     "aucStd": 0.09044859111295843,
+     "recall10Mean": 0.44918519898601533,
+     "recall10Std": 0.15956741966756594,
+     "recall20Mean": 0.6012100157695011,
+     "recall20Std": 0.17558936771043548,
+     "secondsMean": 1.4785594373941422,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 100,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.2599313037724148,
+     "apStd": 0.09209806554205419,
+     "aucMean": 0.7647690597978322,
+     "aucStd": 0.03710992237651188,
+     "recall10Mean": 0.4970588235294118,
+     "recall10Std": 0.09600837782231443,
+     "recall20Mean": 0.638235294117647,
+     "recall20Std": 0.08324678319746583,
+     "secondsMean": 0.0027537915855646135
+    },
+    {
+     "contextSize": 200,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.4339276289118952,
+     "apStd": 0.07002963881064661,
+     "aucMean": 0.8959475094385582,
+     "aucStd": 0.026709476009034585,
+     "recall10Mean": 0.6882352941176471,
+     "recall10Std": 0.09191666653595469,
+     "recall20Mean": 0.8058823529411765,
+     "recall20Std": 0.059554284503872325,
+     "secondsMean": 1.456089541502297
+    },
+    {
+     "contextSize": 200,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.20911279294248217,
+     "apStd": 0.056236576293785354,
+     "aucMean": 0.8177372579466569,
+     "aucStd": 0.033582759061003276,
+     "recall10Mean": 0.48117647058823526,
+     "recall10Std": 0.09401751209097702,
+     "recall20Mean": 0.6705882352941177,
+     "recall20Std": 0.09510309264923746,
+     "secondsMean": 0.25400075428187846
+    },
+    {
+     "contextSize": 200,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.2188468875749306,
+     "apStd": 0.03544613329286378,
+     "aucMean": 0.8279305200341007,
+     "aucStd": 0.02434232343232509,
+     "recall10Mean": 0.49166318516042784,
+     "recall10Std": 0.08169747639627338,
+     "recall20Mean": 0.6995798319327731,
+     "recall20Std": 0.042963197899658155,
+     "secondsMean": 2.12984596688766,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 200,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.3165361270075984,
+     "apStd": 0.09323728717671392,
+     "aucMean": 0.799665844598709,
+     "aucStd": 0.06280437766391063,
+     "recall10Mean": 0.5691176470588235,
+     "recall10Std": 0.08933142675580846,
+     "recall20Mean": 0.7205882352941176,
+     "recall20Std": 0.1062719773954843,
+     "secondsMean": 0.0029875125037506223
+    },
+    {
+     "contextSize": 400,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.557896454463046,
+     "apStd": 0.05871058099409679,
+     "aucMean": 0.9296606686152721,
+     "aucStd": 0.016247545976432413,
+     "recall10Mean": 0.7676470588235293,
+     "recall10Std": 0.049410208503349595,
+     "recall20Mean": 0.8838235294117647,
+     "recall20Std": 0.04185367491399327,
+     "secondsMean": 1.6942611668026075
+    },
+    {
+     "contextSize": 400,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.2741231409424293,
+     "apStd": 0.06932952898475289,
+     "aucMean": 0.8582526488856411,
+     "aucStd": 0.018185632480861635,
+     "recall10Mean": 0.55,
+     "recall10Std": 0.0787981619506279,
+     "recall20Mean": 0.7544117647058823,
+     "recall20Std": 0.06505033097072012,
+     "secondsMean": 0.3811681791208684
+    },
+    {
+     "contextSize": 400,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.3459148621623386,
+     "apStd": 0.07639957600605571,
+     "aucMean": 0.8869454847156254,
+     "aucStd": 0.024126415234862628,
+     "recall10Mean": 0.6558823529411765,
+     "recall10Std": 0.0727738963133162,
+     "recall20Mean": 0.8382352941176471,
+     "recall20Std": 0.04752627311192481,
+     "secondsMean": 2.408247404091526,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 400,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.42515759942258297,
+     "apStd": 0.08615248448993688,
+     "aucMean": 0.8575881439532335,
+     "aucStd": 0.04110344287001122,
+     "recall10Mean": 0.6220588235294118,
+     "recall10Std": 0.024064583742418773,
+     "recall20Mean": 0.7529411764705882,
+     "recall20Std": 0.03310184905124337,
+     "secondsMean": 0.0029969708994030952
+    },
+    {
+     "contextSize": 800,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.6317180534243825,
+     "apStd": 0.062228786018086485,
+     "aucMean": 0.9464925100474973,
+     "aucStd": 0.014704663671044975,
+     "recall10Mean": 0.8264705882352941,
+     "recall10Std": 0.03655167035746518,
+     "recall20Mean": 0.9191176470588234,
+     "recall20Std": 0.039974280466421805,
+     "secondsMean": 2.161135541787371
+    },
+    {
+     "contextSize": 800,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.38685072121012737,
+     "apStd": 0.06233738498615344,
+     "aucMean": 0.9131694525636341,
+     "aucStd": 0.02024345390184655,
+     "recall10Mean": 0.6985294117647058,
+     "recall10Std": 0.05199314567548145,
+     "recall20Mean": 0.8941176470588234,
+     "recall20Std": 0.03588824552494733,
+     "secondsMean": 0.63866380401887
+    },
+    {
+     "contextSize": 800,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.48247772388298654,
+     "apStd": 0.04914151102760108,
+     "aucMean": 0.9269231061990014,
+     "aucStd": 0.02183588982772686,
+     "recall10Mean": 0.806470588235294,
+     "recall10Std": 0.05569801036234346,
+     "recall20Mean": 0.9014347202295552,
+     "recall20Std": 0.03604404433228227,
+     "secondsMean": 3.0728929290082307,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 800,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.44221205005024994,
+     "apStd": 0.05350284801324481,
+     "aucMean": 0.8775156801851176,
+     "aucStd": 0.03193878011345753,
+     "recall10Mean": 0.6352941176470589,
+     "recall10Std": 0.02575279516973274,
+     "recall20Mean": 0.775,
+     "recall20Std": 0.03671565355112548,
+     "secondsMean": 0.0031447791145183144
+    },
+    {
+     "contextSize": 1600,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.7292297721410693,
+     "apStd": 0.022403806562877993,
+     "aucMean": 0.9604851723298016,
+     "aucStd": 0.005411291386927683,
+     "recall10Mean": 0.8691176470588236,
+     "recall10Std": 0.021310848156160953,
+     "recall20Mean": 0.9411764705882352,
+     "recall20Std": 0.013864838846795065,
+     "secondsMean": 3.3868839706876317
+    },
+    {
+     "contextSize": 1600,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.5352227101189057,
+     "apStd": 0.05413919364150696,
+     "aucMean": 0.9360492022896116,
+     "aucStd": 0.007293406858143787,
+     "recall10Mean": 0.7911764705882353,
+     "recall10Std": 0.02480217772681083,
+     "recall20Mean": 0.9323529411764705,
+     "recall20Std": 0.019851428167957427,
+     "secondsMean": 0.7113577418029309
+    },
+    {
+     "contextSize": 1600,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.6159423676634298,
+     "apStd": 0.0749578369932408,
+     "aucMean": 0.9468251431007186,
+     "aucStd": 0.006105929270702331,
+     "recall10Mean": 0.8426470588235293,
+     "recall10Std": 0.03328283371915285,
+     "recall20Mean": 0.9304901960784313,
+     "recall20Std": 0.01947915285307299,
+     "secondsMean": 4.014942054019775,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 1600,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.4694380278439321,
+     "apStd": 0.012687893804841099,
+     "aucMean": 0.8965709109730848,
+     "aucStd": 0.005899252585113362,
+     "recall10Mean": 0.6411764705882353,
+     "recall10Std": 0.023200312874900444,
+     "recall20Mean": 0.8029411764705883,
+     "recall20Std": 0.02957471201764383,
+     "secondsMean": 0.0035284792073071005
+    }
+   ],
+   "paired": [
+    {
+     "contextSize": 100,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 100,
+     "metric": "recall20",
+     "tabiclWins": 9,
+     "ties": 0,
+     "gbTunedWins": 1
+    },
+    {
+     "contextSize": 200,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 200,
+     "metric": "recall20",
+     "tabiclWins": 9,
+     "ties": 1,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 400,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 400,
+     "metric": "recall20",
+     "tabiclWins": 7,
+     "ties": 1,
+     "gbTunedWins": 2
+    },
+    {
+     "contextSize": 800,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 800,
+     "metric": "recall20",
+     "tabiclWins": 7,
+     "ties": 1,
+     "gbTunedWins": 2
+    },
+    {
+     "contextSize": 1600,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 1600,
+     "metric": "recall20",
+     "tabiclWins": 6,
+     "ties": 2,
+     "gbTunedWins": 2
+    }
+   ],
+   "contextRedraws": 0
+  },
+  {
+   "key": "aps",
+   "name": "APS Failure at Scania Trucks",
+   "kind": "real",
+   "source": "https://archive.ics.uci.edu/dataset/421/aps+failure+at+scania+trucks",
+   "rows": 76000,
+   "features": 170,
+   "testRows": 4000,
+   "testFailures": 94,
+   "prevalence": 0.0235,
+   "random": {
+    "averagePrecision": 0.0235,
+    "recall10": 0.1,
+    "recall20": 0.2
+   },
+   "curve": [
+    {
+     "contextSize": 100,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.5790989807515542,
+     "apStd": 0.0803300159702974,
+     "aucMean": 0.9793081565730845,
+     "aucStd": 0.006853034355932327,
+     "recall10Mean": 0.951063829787234,
+     "recall10Std": 0.030173116859833565,
+     "recall20Mean": 0.9946808510638299,
+     "recall20Std": 0.005606875283986467,
+     "secondsMean": 8.553997200040612
+    },
+    {
+     "contextSize": 100,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.23983098151539642,
+     "apStd": 0.07695960478312547,
+     "aucMean": 0.8965804109335338,
+     "aucStd": 0.05019618798476148,
+     "recall10Mean": 0.6675531914893618,
+     "recall10Std": 0.12106826492684099,
+     "recall20Mean": 0.8180851063829786,
+     "recall20Std": 0.10452875802602869,
+     "secondsMean": 0.11561240401351824
+    },
+    {
+     "contextSize": 100,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.4260905580642884,
+     "apStd": 0.0757650756517631,
+     "aucMean": 0.9517364175136998,
+     "aucStd": 0.020798638988526207,
+     "recall10Mean": 0.8738540746798129,
+     "recall10Std": 0.05565367117950294,
+     "recall20Mean": 0.9567507582016521,
+     "recall20Std": 0.04308002167655901,
+     "secondsMean": 1.0410142083885148,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 100,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.6022646412992686,
+     "apStd": 0.07463148410699821,
+     "aucMean": 0.9722890860759771,
+     "aucStd": 0.023726951236986073,
+     "recall10Mean": 0.9542553191489361,
+     "recall10Std": 0.0443049594301716,
+     "recall20Mean": 0.9765957446808512,
+     "recall20Std": 0.03203287883868432,
+     "secondsMean": 0.006311591307166964
+    },
+    {
+     "contextSize": 200,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.6119927399508946,
+     "apStd": 0.0734763297097767,
+     "aucMean": 0.9836010611062088,
+     "aucStd": 0.004929169484562621,
+     "recall10Mean": 0.9638297872340427,
+     "recall10Std": 0.03445378099713793,
+     "recall20Mean": 0.997872340425532,
+     "recall20Std": 0.004485500227189174,
+     "secondsMean": 8.83980000821175
+    },
+    {
+     "contextSize": 200,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.3480531073055782,
+     "apStd": 0.0625631866958427,
+     "aucMean": 0.9444474403808651,
+     "aucStd": 0.011902115656741713,
+     "recall10Mean": 0.8361702127659573,
+     "recall10Std": 0.04463016375192136,
+     "recall20Mean": 0.9170212765957448,
+     "recall20Std": 0.03712412008029051,
+     "secondsMean": 0.21045418756548315
+    },
+    {
+     "contextSize": 200,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.43108333698517043,
+     "apStd": 0.08848965450435618,
+     "aucMean": 0.935040880914251,
+     "aucStd": 0.043729621986824674,
+     "recall10Mean": 0.8662756720094149,
+     "recall10Std": 0.09550183117357891,
+     "recall20Mean": 0.9221032405643562,
+     "recall20Std": 0.04947422337904635,
+     "secondsMean": 1.8348775999154896,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 200,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.5199982429643704,
+     "apStd": 0.10080268085886783,
+     "aucMean": 0.9417471484132431,
+     "aucStd": 0.07893740452770051,
+     "recall10Mean": 0.9191489361702129,
+     "recall10Std": 0.09071362811528783,
+     "recall20Mean": 0.9446808510638297,
+     "recall20Std": 0.08298175420300004,
+     "secondsMean": 0.0049161039991304275
+    },
+    {
+     "contextSize": 400,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.6632976757183034,
+     "apStd": 0.08005309837769337,
+     "aucMean": 0.9871030384242463,
+     "aucStd": 0.0036729979078348207,
+     "recall10Mean": 0.9797872340425533,
+     "recall10Std": 0.016969483849653057,
+     "recall20Mean": 0.9968085106382979,
+     "recall20Std": 0.005138786080209002,
+     "secondsMean": 10.718069891794585
+    },
+    {
+     "contextSize": 400,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.49132343952047164,
+     "apStd": 0.09304097579489945,
+     "aucMean": 0.9675717118235994,
+     "aucStd": 0.010629360344129186,
+     "recall10Mean": 0.9159574468085105,
+     "recall10Std": 0.042979542627306945,
+     "recall20Mean": 0.9723404255319149,
+     "recall20Std": 0.02139447252340192,
+     "secondsMean": 0.3684311831835657
+    },
+    {
+     "contextSize": 400,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.4882518353821054,
+     "apStd": 0.09715748848441969,
+     "aucMean": 0.9564969604863223,
+     "aucStd": 0.04309186175973623,
+     "recall10Mean": 0.9276184324038586,
+     "recall10Std": 0.04612930563632322,
+     "recall20Mean": 0.9629249224471899,
+     "recall20Std": 0.04798648407635873,
+     "secondsMean": 2.622052987408824,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 400,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.5388664495609706,
+     "apStd": 0.11467392747847027,
+     "aucMean": 0.9050485614058023,
+     "aucStd": 0.08627850314295983,
+     "recall10Mean": 0.875531914893617,
+     "recall10Std": 0.10216828388241281,
+     "recall20Mean": 0.9031914893617021,
+     "recall20Std": 0.09481423388254034,
+     "secondsMean": 0.00700694159604609
+    },
+    {
+     "contextSize": 800,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.7122164462334635,
+     "apStd": 0.054425245850167725,
+     "aucMean": 0.990002287805994,
+     "aucStd": 0.0010967347339816522,
+     "recall10Mean": 0.9893617021276595,
+     "recall10Std": 1.1702778228589004e-16,
+     "recall20Mean": 0.9989361702127659,
+     "recall20Std": 0.0033641251703918802,
+     "secondsMean": 12.232019837503321
+    },
+    {
+     "contextSize": 800,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.5661271821301865,
+     "apStd": 0.07633877921822696,
+     "aucMean": 0.9783132333235285,
+     "aucStd": 0.007701730158406153,
+     "recall10Mean": 0.9531914893617023,
+     "recall10Std": 0.03139850159032434,
+     "recall20Mean": 0.9851063829787234,
+     "recall20Std": 0.016783205058438614,
+     "secondsMean": 0.5003325958037749
+    },
+    {
+     "contextSize": 800,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.5346710382421582,
+     "apStd": 0.08637254557240787,
+     "aucMean": 0.961810117549651,
+     "aucStd": 0.014197662674043557,
+     "recall10Mean": 0.9245917985790852,
+     "recall10Std": 0.044858373211216454,
+     "recall20Mean": 0.9579363585012238,
+     "recall20Std": 0.02796489662232369,
+     "secondsMean": 3.526638012484182,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 800,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.5479094343932623,
+     "apStd": 0.10961374388172168,
+     "aucMean": 0.8144563464827705,
+     "aucStd": 0.1501853751202898,
+     "recall10Mean": 0.7840425531914893,
+     "recall10Std": 0.14621371956194615,
+     "recall20Mean": 0.8031914893617023,
+     "recall20Std": 0.15450985765272585,
+     "secondsMean": 0.01026917917188257
+    },
+    {
+     "contextSize": 1600,
+     "model": "TabICLv2",
+     "runs": 10,
+     "apMean": 0.7995842789517219,
+     "apStd": 0.04898107009979748,
+     "aucMean": 0.9924657646174463,
+     "aucStd": 0.0017944022233527357,
+     "recall10Mean": 0.9925531914893618,
+     "recall10Std": 0.005138786080209002,
+     "recall20Mean": 0.9989361702127659,
+     "recall20Std": 0.00336412517039188,
+     "secondsMean": 18.842728787392844
+    },
+    {
+     "contextSize": 1600,
+     "model": "GB default",
+     "runs": 10,
+     "apMean": 0.682340164051317,
+     "apStd": 0.036846240666596114,
+     "aucMean": 0.9868918249065814,
+     "aucStd": 0.0019056272008323109,
+     "recall10Mean": 0.9808510638297874,
+     "recall10Std": 0.008391602529219331,
+     "recall20Mean": 0.9925531914893618,
+     "recall20Std": 0.007180303805431411,
+     "secondsMean": 0.6703904001857154
+    },
+    {
+     "contextSize": 1600,
+     "model": "GB tuned",
+     "runs": 10,
+     "apMean": 0.6852228918002081,
+     "apStd": 0.04991440333761949,
+     "aucMean": 0.9807904642067304,
+     "aucStd": 0.007112396234572265,
+     "recall10Mean": 0.9723404255319149,
+     "recall10Std": 0.01143582659333127,
+     "recall20Mean": 0.9882978723404255,
+     "recall20Std": 0.013688126996892747,
+     "secondsMean": 4.614803596097045,
+     "tuningFallbacks": 0
+    },
+    {
+     "contextSize": 1600,
+     "model": "Logistic regression",
+     "runs": 10,
+     "apMean": 0.6554244804078071,
+     "apStd": 0.09096239189682895,
+     "aucMean": 0.8768646980640804,
+     "aucStd": 0.09224590127854691,
+     "recall10Mean": 0.8574468085106384,
+     "recall10Std": 0.09167884057054682,
+     "recall20Mean": 0.8702127659574469,
+     "recall20Std": 0.0891193381131902,
+     "secondsMean": 0.016710895707365125
+    }
+   ],
+   "paired": [
+    {
+     "contextSize": 100,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 100,
+     "metric": "recall20",
+     "tabiclWins": 9,
+     "ties": 1,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 200,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 200,
+     "metric": "recall20",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 400,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 400,
+     "metric": "recall20",
+     "tabiclWins": 8,
+     "ties": 2,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 800,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 800,
+     "metric": "recall20",
+     "tabiclWins": 9,
+     "ties": 1,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 1600,
+     "metric": "averagePrecision",
+     "tabiclWins": 10,
+     "ties": 0,
+     "gbTunedWins": 0
+    },
+    {
+     "contextSize": 1600,
+     "metric": "recall20",
+     "tabiclWins": 6,
+     "ties": 4,
+     "gbTunedWins": 0
+    }
+   ],
+   "officialTrainRows": 60000,
+   "officialTestRows": 16000,
+   "contextRedraws": 0
+  }
+ ],
+ "headline": {
+  "secom": {
+   "tabiclBeatsGBtunedOnAPAtSizes": [
+    100,
+    200,
+    800
+   ],
+   "tabiclBeatsGBdefaultOnAPAtSizes": [
+    100,
+    200,
+    400,
+    800
+   ],
+   "tabiclBeatsLogisticregressionOnAPAtSizes": [
+    100,
+    200,
+    400
+   ],
+   "tabiclBeatsGBtunedOnrecall20AtSizes": [
+    200,
+    800
+   ],
+   "tabiclBeatsGBdefaultOnrecall20AtSizes": [
+    200,
+    400,
+    800
+   ],
+   "tabiclBeatsLogisticregressionOnrecall20AtSizes": [
+    100,
+    400,
+    800
+   ],
+   "bestModelByMeanAP": {
+    "100": "TabICLv2",
+    "200": "TabICLv2",
+    "400": "GB tuned",
+    "800": "Logistic regression"
+   },
+   "tabiclMeanAPOverPrevalence": {
+    "100": 2.39,
+    "200": 2.38,
+    "400": 3.12,
+    "800": 2.74
+   }
+  },
+  "ai4i": {
+   "tabiclBeatsGBtunedOnAPAtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsGBdefaultOnAPAtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsLogisticregressionOnAPAtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsGBtunedOnrecall20AtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsGBdefaultOnrecall20AtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsLogisticregressionOnrecall20AtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "bestModelByMeanAP": {
+    "100": "TabICLv2",
+    "200": "TabICLv2",
+    "400": "TabICLv2",
+    "800": "TabICLv2",
+    "1600": "TabICLv2"
+   },
+   "tabiclMeanAPOverPrevalence": {
+    "100": 10.06,
+    "200": 12.76,
+    "400": 16.41,
+    "800": 18.58,
+    "1600": 21.45
+   }
+  },
+  "aps": {
+   "tabiclBeatsGBtunedOnAPAtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsGBdefaultOnAPAtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsLogisticregressionOnAPAtSizes": [
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsGBtunedOnrecall20AtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsGBdefaultOnrecall20AtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "tabiclBeatsLogisticregressionOnrecall20AtSizes": [
+    100,
+    200,
+    400,
+    800,
+    1600
+   ],
+   "bestModelByMeanAP": {
+    "100": "Logistic regression",
+    "200": "TabICLv2",
+    "400": "TabICLv2",
+    "800": "TabICLv2",
+    "1600": "TabICLv2"
+   },
+   "tabiclMeanAPOverPrevalence": {
+    "100": 24.64,
+    "200": 26.04,
+    "400": 28.23,
+    "800": 30.31,
+    "1600": 34.02
+   }
+  }
+ }
+}

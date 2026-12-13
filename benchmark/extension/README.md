@@ -73,14 +73,25 @@ cost at 5%: 5/0/0, 5/0/0, 3/0/0 (wins/ties/losses). 13/13 runs on each metric.
   n<=3200; at 10% the gaps between TabICLv2 and GB shrink (e.g. 14,800 vs 18,166 at n=3200; 13,950 vs 15,310 at
   n=6400). At 2.5% (400 checks for 375 failures) every model is expensive.
 - TabICLv2 is far slower on CPU (minutes vs seconds per run).
-- Only one real dataset in this extension; Part B (hydraulic) was not run.
+- Part B (hydraulic test rig) was run after Part A; see the section at the end. It is an easy task, so it adds breadth more than discrimination.
 
 ## Deviations
 1. n=6400 reduced to 3 seeds (0-2) after timing one run, per the pre-agreed fallback. n=1600/3200: full 5 seeds.
 2. Wall-clock seconds are not clean (parallel processes; ~20 GB swap in use on the machine). Scores are unaffected.
-3. Part B (UCI hydraulic, id 447) not run for lack of time. The zip downloaded (saved under
-   `.build-foundationagents-demo/data/hydraulic/`); its description confirms profile column 3 = internal pump
-   leakage, 2 = severe leakage (492 of 2,205 cycles, 22.3%). The loader in `run_extension.py` is untested.
-   Had it run, the caveat would apply: cycles come from a designed experiment on a test rig, drawn at random, so it
-   is not a time-ordered deployment test.
+3. Part B (UCI hydraulic, id 447) was not run in the first session for lack of time. It was run afterwards on the same machine with the protocol unchanged: target fixed in advance, full 10 seeds.
 4. Two auxiliary files in `results/`: `chunk_check.json` and `deviations.json`.
+
+## Part B results: hydraulic test rig (real)
+
+UCI "Condition monitoring of hydraulic systems": 2,205 load cycles from a real test rig, 17 sensors. Features are the per-cycle mean and standard deviation of each sensor (34 features). Target, fixed in advance: severe internal pump leakage (22.3% of cycles). Fixed stratified test set of 800 cycles; history drawn from the rest; 10 draws per size.
+
+Average precision, mean ± standard deviation:
+
+| History (cycles) | TabICLv2 | GB tuned | GB default | Logistic regression | TabICLv2 ahead of GB tuned |
+|---|---|---|---|---|---|
+| 100 | 0.998 ± 0.001 | 0.962 ± 0.015 | 0.931 | 0.882 | 10 of 10 |
+| 200 | 0.999 ± 0.000 | 0.988 ± 0.006 | 0.978 | 0.923 | 10 of 10 |
+| 400 | 1.000 ± 0.000 | 0.995 ± 0.003 | 0.995 | 0.940 | 10 of 10 |
+| 800 | 1.000 ± 0.000 | 0.998 ± 0.001 | 0.997 | 0.946 | 10 of 10 |
+
+Reading: TabICLv2 is ahead of tuned gradient boosting in all 40 paired runs, and the gap is largest with 100 cycles. The task is easy: every model scores above 0.88, and tree models reach 0.998 by 800 cycles. Because 22% of cycles are positive, recall at a 10% budget is capped at about 45% for every model and is not informative here. Cycles come from a designed experiment on a rig and are drawn at random, so this is not a time-ordered deployment test.

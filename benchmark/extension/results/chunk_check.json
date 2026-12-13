@@ -1,0 +1,6 @@
+{
+ "rows": 2000,
+ "chunk": 500,
+ "maxAbsDiff": 0.0,
+ "spearmanRankIdentical": true
+}

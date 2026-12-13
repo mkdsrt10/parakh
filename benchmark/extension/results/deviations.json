@@ -1,0 +1,6 @@
+[
+ "n=6400 reduced to 3 seeds (0-2) after timing one run (475 s for TabICLv2 under memory pressure), per the pre-agreed budget fallback; n=1600 and n=3200 have the full 5 seeds.",
+ "Wall-clock seconds are not clean: n=1600 seeds 0-1 and n=3200 seed 0 ran two processes in parallel on a machine whose swap was ~20 GB full; n=6400 seed 0 ran alone but also under swap pressure. TabICLv2 at n=1600 took ~49 s when run alone (seeds 2-4) vs 298-361 s in parallel. Model scores are unaffected (deterministic given seed).",
+ "Part B (UCI hydraulic, id 447) NOT run: the zip downloaded (76.6 MB, saved under .build-foundationagents-demo/data/hydraulic/) and the description confirms column 3 = internal pump leakage, 2 = severe (492/2205 = 22.3%), but fewer than 15 minutes remained after Part A. Loader code is present in run_extension.py but untested.",
+ "Two auxiliary files written in results/: chunk_check.json (chunking verification) and deviations.json (this list)."
+]

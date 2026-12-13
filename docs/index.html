@@ -104,11 +104,30 @@
   .err { color: var(--fail); font-weight: 600; }
   .mode { font-size: .76rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #eef1ee; color: var(--ink-2); }
   .mode.live { background: var(--pass-soft); color: var(--pass); }
-  .tour { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(760px, calc(100vw - 24px)); background: #10231e; color: #fff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 10px 34px rgba(0,0,0,.3); z-index: 20; }
-  .tour h3 { margin: 0 0 4px; font-size: 1rem; } .tour p { margin: 0 0 10px; color: #cfe0d9; font-size: .9rem; }
-  .tour .row { justify-content: space-between; } .tour small { color: #9fb8ae; }
-  .tour button { border: 1px solid #456b5f; background: transparent; color: #fff; border-radius: 6px; padding: 6px 12px; font-weight: 600; }
-  .tour button.next { background: #39c08f; color: #072a1f; border-color: #39c08f; }
+  #stage { position: fixed; inset: 0; background: #fff; z-index: 50; overflow: auto; display: grid; place-items: center; padding: 28px; }
+  .st-wrap { width: min(1040px, 100%); display: grid; gap: 22px; }
+  .st-top { display: flex; justify-content: space-between; align-items: center; }
+  .st-kicker { font-size: .85rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); }
+  .st-dots i { display: inline-block; width: 28px; height: 5px; border-radius: 3px; background: #dfe6e2; margin-left: 6px; } .st-dots i.on { background: var(--brand); }
+  #stage h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.1; margin: 0; letter-spacing: -.02em; }
+  .st-list { display: grid; gap: 10px; }
+  .st-row { display: grid; grid-template-columns: 44px 130px 1fr auto; gap: 18px; align-items: center; padding: 14px 18px; border: 1px solid #e3e9e5; border-radius: 12px; font-size: 1.25rem; }
+  .st-row.first { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(57,192,143,.18); }
+  .st-row .n { font-weight: 800; color: var(--ink-2); } .st-row b { font-weight: 800; }
+  .st-row .bar { height: 12px; border-radius: 6px; background: #eef2ee; overflow: hidden; } .st-row .bar i { display: block; height: 100%; background: var(--fail); }
+  .st-row .why { font-size: 1rem; color: var(--ink-2); white-space: nowrap; }
+  .st-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .st-card { border: 1px solid #e3e9e5; border-radius: 12px; padding: 16px 18px; } .st-card span { display: block; color: var(--ink-2); font-size: 1rem; }
+  .st-card b { display: block; font-size: 2.3rem; line-height: 1.15; margin: 4px 0; }
+  .st-line { font-size: 1.3rem; } .st-line b { font-weight: 800; }
+  .st-out { font-size: 1.5rem; font-weight: 800; padding: 16px 20px; border-radius: 12px; } .st-out.fail { background: #fdecea; color: var(--fail); } .st-out.pass { background: var(--pass-soft); color: var(--pass); }
+  .st-big { font-size: clamp(4.5rem, 13vw, 9rem); font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--brand); }
+  .st-vs { display: grid; grid-template-columns: 190px 1fr 90px; gap: 10px 16px; align-items: center; font-size: 1.25rem; }
+  .st-vs .bar { height: 26px; border-radius: 6px; background: #eef2ee; overflow: hidden; } .st-vs .bar i { display: block; height: 100%; background: var(--brand); } .st-vs .bar.dim i { background: #b7c4be; }
+  .st-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; } .st-foot small { color: var(--ink-2); }
+  .st-foot button { border: 1px solid #cfd9d4; background: #fff; border-radius: 8px; padding: 10px 18px; font-weight: 700; font-size: 1rem; }
+  .st-foot button.next { background: var(--brand); color: #fff; border-color: var(--brand); padding: 12px 28px; font-size: 1.15rem; }
+  @media (max-width: 700px) { .st-cards { grid-template-columns: 1fr; } .st-row { grid-template-columns: 30px 1fr; } .st-row .bar, .st-row .why { grid-column: 2; } }
   [hidden] { display: none !important; }
   .op > *, .grid2 > *, .grid3 > * { min-width: 0; }
   .detail { overflow-x: auto; }
@@ -125,7 +144,7 @@
     <button role="tab" data-view="setup">Plant setup</button>
     <button role="tab" data-view="evidence">Evidence</button>
   </div>
-  <button class="tour-btn" id="tour-start">▶ Guided tour</button>
+  <button class="tour-btn" id="tour-start">▶ 1-minute demo</button>
 </div></div>
 <div class="notice"><div id="notice"></div></div>
 <main>
@@ -253,9 +272,13 @@ python -m foundationagents score \
 </section>
 </main>
 
-<div class="tour" id="tour" hidden>
-  <h3 id="tour-title"></h3><p id="tour-text"></p>
-  <div class="row"><small id="tour-count"></small><div class="row"><button id="tour-close">Close</button><button id="tour-prev">Back</button><button class="next" id="tour-next">Next</button></div></div>
+<div id="stage" hidden>
+  <div class="st-wrap">
+    <div class="st-top"><span class="st-kicker" id="st-kicker"></span><span class="st-dots" id="st-dots"></span></div>
+    <h1 id="st-title"></h1>
+    <div id="st-body"></div>
+    <div class="st-foot"><small id="st-note"></small><div class="row"><button id="st-close">Exit</button><button id="st-prev">Back</button><button class="next" id="st-next">Next →</button></div></div>
+  </div>
 </div>
 <div id="tip"></div>
 
@@ -528,29 +551,57 @@ function renderAll() {
   go(state.view);
 }
 $("tabs").addEventListener("click", e => { if (e.target.dataset.view) go(e.target.dataset.view); });
-const TOUR = [
-  ["setup", "1. The plant supplies two exports", "Past machine runs with a known outcome, and the current runs. No new sensors and no model training for this plant. The pretrained model reads the history as examples."],
-  ["operator", "2. The crew opens the priority list", "Every run is scored. The list shows only as many machines as the crew can check, riskiest first, with the readings that drove each flag."],
-  ["operator", "3. Check, log, move on", "Select a run to see its readings against typical values and the plant's suggested checks. Press “Check and log the finding”, or “Run every check” to replay the whole round."],
-  ["quality", "4. The plant head sets the workload", "Move the check budget and compare against checking at random and a tuned gradient-boosting baseline with the same crew."],
-  ["quality", "5. Put a rupee value on it", "Enter breakdowns per month, hours lost per breakdown and the cost of an hour of downtime. The calculator uses the catch rate measured in this replay."],
-  ["evidence", "6. Evidence on public industrial data", "The same comparison on public datasets, repeated across how much history a plant has. Checking at random is the dashed line."],
-];
-let tourAt = -1;
-function tour(i) {
-  tourAt = i; const t = $("tour");
-  if (i < 0 || i >= TOUR.length) { t.hidden = true; tourAt = -1; return; }
-  const [view, title, text] = TOUR[i]; t.hidden = false; go(view);
-  $("tour-title").textContent = title; $("tour-text").textContent = text; $("tour-count").textContent = `Step ${i + 1} of ${TOUR.length}`;
-  $("tour-prev").disabled = i === 0; $("tour-next").textContent = i === TOUR.length - 1 ? "Finish" : "Next";
+/* ---------- one-minute stage demo: three screens, driven by one key ---------- */
+let stageAt = -1, stageRevealed = false;
+function stage(i) {
+  const host = $("stage");
+  if (i < 0 || i > 2) { host.hidden = true; stageAt = -1; document.body.style.overflow = ""; return; }
+  if (i !== stageAt) stageRevealed = false;
+  stageAt = i; host.hidden = false; document.body.style.overflow = "hidden";
+  const d = state.data, model = d.opModel, queue = ranked(model).slice(0, budgetN());
+  const total = d.rows.filter(r => r.actual === 1).length, found = queue.filter(r => r.actual === 1).length, expected = total * queue.length / d.rows.length;
+  const top = queue[0], max = Math.max(top.scores[model], 1e-9);
+  let kicker, title, body, next = "Next →";
+  if (i === 0) {
+    kicker = "This week's list"; title = `${d.rows.length} machine runs. The crew can check ${queue.length}.`;
+    body = el("div", { class: "st-list" }, queue.slice(0, 5).map((r, j) => { const why = drivers(r, 1)[0];
+      return el("div", { class: "st-row" + (j === 0 ? " first" : "") }, el("span", { class: "n", text: String(j + 1) }), el("b", { text: `${d.idLabel} ${r.id}` }),
+        el("div", { class: "bar" }, el("i", { style: `width:${Math.max(4, 100 * r.scores[model] / max)}%` })),
+        el("span", { class: "why", text: why ? `${feature(why.feature).label} ${withUnit(why.feature, why.value)} ${direction(why)}` : "" })); }));
+  } else if (i === 1) {
+    const why = drivers(top, 3);
+    kicker = "Fix this first"; title = `${d.idLabel} ${top.id}: here is why`;
+    body = el("div", { class: "st-list" },
+      el("div", { class: "st-cards" }, why.map(x => el("div", { class: "st-card" }, el("span", { text: feature(x.feature).label }), el("b", { text: `${withUnit(x.feature, x.value)} ${direction(x)}` }), el("span", { text: `typical ${withUnit(x.feature, x.typical)}` })))),
+      el("div", { class: "st-line" }, el("b", { text: "Suggested check: " }), why.length ? playbook(why[0].feature) : playbook(d.features[0].key)),
+      stageRevealed ? el("div", { class: "st-out " + (top.actual === 1 ? "fail" : "pass"), text: top.actual === 1 ? `✕ Failure developing${top.failureType ? ` (${top.failureType.toLowerCase()})` : ""}. Caught before the breakdown.` : "✓ No fault. Back in service." }) : null);
+    if (!stageRevealed) next = "Check the machine →";
+  } else {
+    kicker = "The whole round"; title = `${queue.length} checks. Same crew, same hours.`; next = "Done";
+    const bar = (label, v, dim) => [el("span", { text: label }), el("div", { class: "bar" + (dim ? " dim" : "") }, el("i", { style: `width:${100 * v / total}%` })), el("b", { text: dim ? `≈ ${v.toFixed(1)}` : String(v) })];
+    body = el("div", { class: "st-list" }, el("div", { class: "st-big", text: `${found} of ${total}` }), el("div", { class: "st-line", text: "failures found before they became breakdowns" }),
+      el("div", { class: "st-vs" }, bar("With Parakh", found, false), bar("Checking at random", expected, true)));
+  }
+  $("st-kicker").textContent = kicker; $("st-title").textContent = title; $("st-body").replaceChildren(body);
+  $("st-dots").replaceChildren(...[0, 1, 2].map(j => el("i", { class: j <= i ? "on" : "" })));
+  $("st-note").textContent = `Replay of real model scores on public milling data (${REPLAY.dataset}). Plant names are illustrative.`;
+  $("st-prev").disabled = i === 0; $("st-next").textContent = next;
 }
-$("tour-start").addEventListener("click", () => tour(0));
-$("tour-next").addEventListener("click", () => tour(tourAt + 1));
-$("tour-prev").addEventListener("click", () => tour(tourAt - 1));
-$("tour-close").addEventListener("click", () => tour(-1));
+function stageNext() { if (stageAt === 1 && !stageRevealed) { stageRevealed = true; stage(1); } else stage(stageAt + 1); }
+$("tour-start").addEventListener("click", () => stage(0));
+$("st-next").addEventListener("click", stageNext);
+$("st-prev").addEventListener("click", () => stage(Math.max(0, stageAt - 1)));
+$("st-close").addEventListener("click", () => stage(-1));
+document.addEventListener("keydown", e => {
+  if (stageAt < 0) return;
+  if (["ArrowRight", " ", "Enter", "PageDown"].includes(e.key)) { e.preventDefault(); stageNext(); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); stage(Math.max(0, stageAt - 1)); }
+  else if (e.key === "Escape") stage(-1);
+});
 
 detectLive();
 useData(fromReplay(REPLAY));
+if (location.hash === "#stage") stage(0);
 </script>
 </body>
 </html>

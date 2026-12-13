@@ -12,9 +12,9 @@ const summary = JSON.parse(await fs.readFile(summaryPath, "utf8"));
 
 // Presentation labels for the replay. The scenario names are illustrative; the data is public.
 Object.assign(replay, {
-  lineTag: "Machining line 3 · gearbox housings · Shift B (illustrative)",
-  lineLabel: "Machining line 3, gearbox housings",
-  idLabel: "Cycle",
+  lineTag: "Machining shop · 400 machine runs · this week (illustrative)",
+  lineLabel: "Machining shop, 400 machine runs this week",
+  idLabel: "Run",
 });
 const order = ["aps", "ai4i", "secom"];
 const names = { aps: "Scania truck air system", ai4i: "AI4I 2020 milling process", secom: "SECOM semiconductor line" };

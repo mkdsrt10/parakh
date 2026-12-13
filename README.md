@@ -1,6 +1,6 @@
 # Parakh
 
-**Inspect the right parts first.** Parakh (Hindi: to test for quality) ranks every machined part by failure risk, so a shift's limited inspections go where defects are most likely. It works from two exports a plant already has, needs no new sensors and no model training per plant, and runs on a CPU inside the factory.
+**Know which machine needs attention first.** Parakh (Hindi: to test for quality) ranks machine runs by failure risk, so a small maintenance crew's checks go where a breakdown is most likely. The same ranking works for deciding which parts to inspect. It works from two exports a plant already has, needs no new sensors and no model training per plant, and runs on a CPU inside the factory.
 
 Built by team FoundationAgents for BUILD 2036, the TiE Global Summit 2026 hackathon (Frontier 04: Manufacturing Renaissance).
 

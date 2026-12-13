@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Parakh | Inspect the right parts first</title>
+<title>Parakh | Know which machine needs attention first</title>
 <style>
   :root {
     font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -120,8 +120,8 @@
   <div class="logo"><i></i>Parakh <small>by FoundationAgents</small></div>
   <div class="line-tag" id="line-tag"></div>
   <div class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-view="operator">Operator</button>
-    <button role="tab" data-view="quality">Quality lead</button>
+    <button role="tab" data-view="operator">Maintenance crew</button>
+    <button role="tab" data-view="quality">Plant head</button>
     <button role="tab" data-view="setup">Plant setup</button>
     <button role="tab" data-view="evidence">Evidence</button>
   </div>
@@ -131,19 +131,19 @@
 <main>
 
 <section id="view-operator">
-  <h1>Shift inspection queue</h1>
+  <h1>Maintenance priority list</h1>
   <p class="sub" id="op-sub"></p>
   <div id="op-banner" class="banner" hidden></div>
   <div class="kpis">
-    <div class="card kpi"><b id="k-scored"></b><span>cycles scored this shift</span></div>
-    <div class="card kpi"><b id="k-budget"></b><span>checks the shift can do (budget)</span></div>
+    <div class="card kpi"><b id="k-scored"></b><span>machine runs scored this week</span></div>
+    <div class="card kpi"><b id="k-budget"></b><span>checks the crew can do (budget)</span></div>
     <div class="card kpi"><b id="k-done"></b><span>checks logged</span></div>
     <div class="card kpi hero"><b id="k-found"></b><span>failures found so far</span></div>
   </div>
   <div class="op">
     <div class="card queue">
-      <div class="queue-head"><h2 style="margin:0">Inspect these first</h2>
-        <div class="row"><button class="btn ghost" id="op-run">Run whole shift</button><button class="btn ghost" id="op-reset">Reset</button></div></div>
+      <div class="queue-head"><h2 style="margin:0">Check these first</h2>
+        <div class="row"><button class="btn ghost" id="op-run">Run every check</button><button class="btn ghost" id="op-reset">Reset</button></div></div>
       <div class="queue-list" id="queue"></div>
     </div>
     <div class="card detail" id="detail"></div>
@@ -151,10 +151,10 @@
 </section>
 
 <section id="view-quality" hidden>
-  <h1>Quality lead console</h1>
-  <p class="sub">Set how many checks the shift can afford, then see what the queue catches against the plant's current sampling.</p>
+  <h1>Plant head console</h1>
+  <p class="sub">Set how many checks the crew can do, then see what the list catches against checking machines at random.</p>
   <div class="controls card">
-    <label for="budget">Inspection budget</label>
+    <label for="budget">Check budget</label>
     <input type="range" id="budget" min="5" max="30" step="5" value="10"><b id="budget-out"></b>
     <label>Model</label><div class="seg" id="model-seg"></div>
     <span class="muted" id="q-note"></span>
@@ -167,22 +167,22 @@
   </div>
   <div class="grid2">
     <div class="card">
-      <h2>Failures caught as more parts are inspected</h2>
+      <h2>Failures caught as more machine runs are checked</h2>
       <div class="legend" id="gain-legend"></div>
       <div class="chart" id="gain"></div>
       <p class="muted" id="gain-note"></p>
     </div>
     <div class="card">
-      <h2>What is that worth on your line?</h2>
+      <h2>What is that worth in avoided downtime?</h2>
       <p class="muted">Illustrative calculator. Replace the inputs with your plant's numbers.</p>
       <div class="calc">
-        <label for="c-parts">Parts machined per month</label><input type="number" id="c-parts" value="20000" min="0" step="1000">
-        <label for="c-rate">Defect rate (%)</label><input type="number" id="c-rate" value="3.5" min="0" step="0.1">
-        <label for="c-cost">Cost of a defect that escapes the line (₹)</label><input type="number" id="c-cost" value="1500" min="0" step="100">
+        <label for="c-parts">Breakdowns per month today</label><input type="number" id="c-parts" value="8" min="0" step="1">
+        <label for="c-rate">Hours lost per breakdown</label><input type="number" id="c-rate" value="6" min="0" step="0.5">
+        <label for="c-cost">Cost of one hour of downtime (₹)</label><input type="number" id="c-cost" value="25000" min="0" step="1000">
       </div>
       <div class="calc-out">
-        <div><b id="c-extra"></b></div><div class="muted">more defects caught per month than random sampling, at the same number of checks</div>
-        <div style="margin-top:10px"><b id="c-value"></b></div><div class="muted">escape cost avoided per month</div>
+        <div><b id="c-extra"></b></div><div class="muted">more breakdowns caught early per month than checking at random, with the same crew</div>
+        <div style="margin-top:10px"><b id="c-value"></b></div><div class="muted">downtime cost avoided per month</div>
         <p class="muted" style="margin:10px 0 0" id="c-note"></p>
       </div>
     </div>
@@ -191,25 +191,25 @@
 
 <section id="view-setup" hidden>
   <h1>Plant setup <span class="mode" id="mode-pill"></span></h1>
-  <p class="sub">Two exports the plant already has. No new sensors, no per-site model training. Scoring runs on a host inside the plant.</p>
+  <p class="sub">Two exports the plant already has. No new sensors, no model training for this plant. Scoring runs on a PC inside the plant.</p>
   <div class="grid2">
     <div class="card">
       <ol class="steps">
-        <li><h2>Export machine records and inspection results</h2>
-          <p class="sub" style="margin-bottom:8px">History: past cycles with a pass/fail result. Today: new cycles to score.</p>
+        <li><h2>Export machine records and failure history</h2>
+          <p class="sub" style="margin-bottom:8px">History: past machine runs with a known outcome (failed or not). Today: current runs to score.</p>
           <div class="row"><label>History CSV <input type="file" id="f-history" accept=".csv,text/csv"></label></div>
           <div class="row" style="margin-top:6px"><label>Today's CSV <input type="file" id="f-new" accept=".csv,text/csv"></label></div>
           <div class="row" style="margin-top:8px"><button class="btn ghost" id="load-sample">Use the sample plant export</button><span class="muted" id="sample-note"></span></div>
         </li>
         <li><h2>Map the columns</h2>
           <div class="map">
-            <label for="m-label">Inspection result</label><select id="m-label"></select>
-            <label for="m-id">Part or cycle ID</label><select id="m-id"></select>
+            <label for="m-label">Outcome column</label><select id="m-label"></select>
+            <label for="m-id">Machine or run ID</label><select id="m-id"></select>
             <span>Signals used</span><span id="m-features" class="muted">Load a history file to see its columns.</span>
           </div>
         </li>
-        <li><h2>Score today's cycles</h2>
-          <div class="row"><button class="btn" id="score-btn">Score and open the queue</button><span id="score-status" class="muted"></span></div>
+        <li><h2>Score today's runs</h2>
+          <div class="row"><button class="btn" id="score-btn">Score and open the list</button><span id="score-status" class="muted"></span></div>
         </li>
       </ol>
     </div>
@@ -225,9 +225,9 @@ python -m foundationagents score \
   --label-col result --id-col part_id --out queue.csv</pre>
       <h2 style="margin-top:14px">Go-live path</h2>
       <ol class="checks">
-        <li><b>Backtest</b> on the plant's own later records against current sampling and gradient boosting.</li>
-        <li><b>Shadow mode</b>: score live exports while normal inspection continues.</li>
-        <li><b>Approve</b>: the quality lead switches on the operator queue when the agreed bar is met.</li>
+        <li><b>Backtest</b> on the plant's own later records against the current maintenance schedule and gradient boosting.</li>
+        <li><b>Shadow mode</b>: score live exports while normal maintenance continues.</li>
+        <li><b>Approve</b>: the plant head switches on the crew's list when the agreed bar is met.</li>
       </ol>
       <p class="muted" style="margin-top:10px">Read-only access to exports. No connection to machine controls. Raw data, model and predictions stay on the plant's host.</p>
     </div>
@@ -319,7 +319,7 @@ function renderOperator() {
   const d = state.data, model = d.opModel, queue = ranked(model).slice(0, budgetN());
   if (!state.selected || !queue.some(r => r.id === state.selected)) state.selected = (queue.find(r => !state.logged.has(r.id)) || queue[0]).id;
   const done = queue.filter(r => state.logged.has(r.id)), found = done.filter(r => state.logged.get(r.id) === "fail").length;
-  $("op-sub").textContent = `${d.lineLabel}. Ranked by ${model} from ${d.contextRows.toLocaleString()} earlier labelled cycles.`;
+  $("op-sub").textContent = `${d.lineLabel}. Ranked by ${model} from ${d.contextRows.toLocaleString()} earlier runs with known outcomes.`;
   $("k-scored").textContent = d.rows.length; $("k-budget").textContent = `${queue.length} (${state.budgetPct}%)`;
   $("k-done").textContent = `${done.length} / ${queue.length}`; $("k-found").textContent = found;
   $("op-run").hidden = d.source !== "replay";
@@ -327,8 +327,8 @@ function renderOperator() {
   if (done.length === queue.length && d.source === "replay") {
     const total = d.rows.filter(r => r.actual === 1).length, expected = total * queue.length / d.rows.length;
     banner.hidden = false; banner.replaceChildren(
-      el("b", { text: `Shift complete: ${queue.length} checks found ${found} of the ${total} failures in this shift.` }),
-      el("div", { text: `Random checks at the same workload would be expected to find about ${expected.toFixed(1)}. Open Quality lead to compare models and budgets.` }));
+      el("b", { text: `Round complete: ${queue.length} checks found ${found} of the ${total} failures developing this week.` }),
+      el("div", { text: `Checking machines at random with the same crew would be expected to find about ${expected.toFixed(1)}. Open Plant head to compare models and budgets.` }));
   } else banner.hidden = true;
   const max = Math.max(...queue.map(r => r.scores[model]), 1e-9);
   $("queue").replaceChildren(...queue.map((r, i) => {
@@ -338,7 +338,7 @@ function renderOperator() {
       el("span", {}, el("span", { class: "id", text: `${d.idLabel} ${r.id}` }),
         el("div", { class: "meter" }, el("i", { style: `width:${Math.max(4, 100 * r.scores[model] / max)}%` })),
         el("div", { class: "chips" }, drivers(r, 2).map(x => el("span", { class: "chip", text: `${feature(x.feature).label} ${withUnit(x.feature, x.value)} ${direction(x)}` })))),
-      el("span", { class: `pill ${status || "todo"}`, text: status === "fail" ? "✕ Fail" : status === "pass" ? "✓ Pass" : "To inspect" }));
+      el("span", { class: `pill ${status || "todo"}`, text: status === "fail" ? "✕ Fault" : status === "pass" ? "✓ OK" : "To check" }));
   }));
   renderDetail(queue);
 }
@@ -361,17 +361,17 @@ function renderDetail(queue) {
         el("span", { text: r.contribution > 0.005 ? "raises risk" : r.contribution < -0.005 ? "lowers risk" : "little effect" })) : el("span", { class: "muted", text: "little effect" })));
   });
   const actions = el("div", { class: "row", style: "margin-top:14px" });
-  if (status) actions.append(el("div", { class: `outcome ${status}`, style: "margin:0;flex:1", text: status === "fail" ? `✕ Inspection result: FAIL${row.failureType ? ` (${row.failureType})` : ""}. Hold the part and follow the plant's quality procedure.` : "✓ Inspection result: pass. Released." }));
-  else if (d.source === "replay") actions.append(el("button", { class: "btn", id: "log-btn", text: "Inspect and log the result", onclick: () => logResult(row, row.actual === 1 ? "fail" : "pass", queue) }),
-    el("span", { class: "muted", text: "Replay reveals the recorded outcome for this cycle." }));
-  else actions.append(el("button", { class: "btn pass", text: "✓ Log pass", onclick: () => logResult(row, "pass", queue) }), el("button", { class: "btn fail", text: "✕ Log fail", onclick: () => logResult(row, "fail", queue) }));
+  if (status) actions.append(el("div", { class: `outcome ${status}`, style: "margin:0;flex:1", text: status === "fail" ? `✕ Finding: failure developing${row.failureType ? ` (${row.failureType.toLowerCase()})` : ""}. Stop the machine and raise a work order.` : "✓ Finding: no fault. Back in service." }));
+  else if (d.source === "replay") actions.append(el("button", { class: "btn", id: "log-btn", text: "Check and log the finding", onclick: () => logResult(row, row.actual === 1 ? "fail" : "pass", queue) }),
+    el("span", { class: "muted", text: "Replay reveals the recorded outcome for this run." }));
+  else actions.append(el("button", { class: "btn pass", text: "✓ Log OK", onclick: () => logResult(row, "pass", queue) }), el("button", { class: "btn fail", text: "✕ Log fault", onclick: () => logResult(row, "fail", queue) }));
   $("detail").replaceChildren(
     el("div", { class: "row", style: "justify-content:space-between" }, el("h2", { text: `${d.idLabel} ${row.id}` }), el("span", { class: "pill todo", text: `Rank ${rank} of ${queue.length} · risk score ${row.scores[model].toFixed(2)}` })),
     el("p", { class: "sub", text: top.length ? `Flagged mainly because of ${top.map(x => feature(x.feature).label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}.` : "No single reading stands out. The combination of readings resembles earlier failures." }),
-    el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Reading" }), el("th", { class: "num", text: "This cycle" }), el("th", { class: "num", text: "Typical" }), el("th", { text: "Effect on risk score" }))), el("tbody", {}, body)),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Reading" }), el("th", { class: "num", text: "This run" }), el("th", { class: "num", text: "Typical" }), el("th", { text: "Effect on risk score" }))), el("tbody", {}, body)),
     el("h2", { style: "margin-top:14px", text: "Suggested checks" }),
     el("ol", { class: "checks" }, (top.length ? top : [{ feature: d.features[0].key }]).map(x => el("li", { text: playbook(x.feature) }))),
-    el("p", { class: "muted", text: "Checks come from the plant's own playbook, set by the quality lead. Effects show what the model is sensitive to. They are not a root-cause diagnosis." }),
+    el("p", { class: "muted", text: "Checks come from the plant's own playbook, set by the maintenance lead. Effects show what the model is sensitive to. They are not a root-cause diagnosis." }),
     actions);
 }
 $("op-run").addEventListener("click", () => { for (const r of ranked(state.data.opModel).slice(0, budgetN())) state.logged.set(r.id, r.actual === 1 ? "fail" : "pass"); renderOperator(); });
@@ -416,9 +416,9 @@ const legend = (host, items) => host.replaceChildren(...items.map(([name, color,
 function gain(model) { let c = 0; return [{ x: 0, y: 0 }, ...ranked(model).map((r, i) => ({ x: i + 1, y: (c += r.actual === 1 ? 1 : 0) }))]; }
 function renderQuality() {
   const d = state.data, n = d.rows.length, k = budgetN(), labelled = d.rows.every(r => r.actual === 0 || r.actual === 1);
-  $("budget").value = state.budgetPct; $("budget-out").textContent = `${state.budgetPct}% · ${k} of ${n} cycles`;
+  $("budget").value = state.budgetPct; $("budget-out").textContent = `${state.budgetPct}% · ${k} of ${n} runs`;
   $("model-seg").replaceChildren(...d.models.map(mo => el("button", { "aria-pressed": String(mo === state.model), text: mo, onclick: () => { state.model = mo; renderQuality(); } })));
-  $("q-note").textContent = labelled ? "" : "Outcomes are not known yet for live scoring. Log inspection results, or run a backtest, to fill this view.";
+  $("q-note").textContent = labelled ? "" : "Outcomes are not known yet for live scoring. Log findings, or run a backtest, to fill this view.";
   if (!labelled) { for (const id of ["q-caught", "q-random", "q-lift", "q-missed", "c-extra", "c-value"]) $(id).textContent = "–"; $("gain").replaceChildren(); $("gain-legend").replaceChildren(); $("gain-note").textContent = ""; $("c-note").textContent = ""; return; }
   const total = d.rows.filter(r => r.actual === 1).length, curves = Object.fromEntries(d.models.map(mo => [mo, gain(mo)]));
   const caught = curves[state.model][k].y, random = total * k / n;
@@ -428,20 +428,20 @@ function renderQuality() {
   legend($("gain-legend"), [...d.models.map(mo => [mo, SERIES[mo]]), ["Random checks", "var(--neutral)", true]]);
   lineChart($("gain"), {
     series: [...d.models.map(mo => ({ color: SERIES[mo], points: curves[mo] })), { color: "var(--neutral)", dash: true, points: [{ x: 0, y: 0 }, { x: n, y: total }] }],
-    xs, xTickLabels: [0, .25, .5, .75, 1].map(f => [Math.round(n * f), String(Math.round(n * f))]), xLabel: "Cycles inspected, highest risk first", yMax: Math.ceil(total / 4) * 4, yFmt: v => String(Math.round(v)), marker: k,
-    tipFor: x => `<b>${x} cycles inspected</b>` + d.models.map(mo => `${mo}: ${curves[mo][x].y} failures`).join("<br>") + `<br>Random: ${(total * x / n).toFixed(1)}`,
+    xs, xTickLabels: [0, .25, .5, .75, 1].map(f => [Math.round(n * f), String(Math.round(n * f))]), xLabel: "Runs checked, highest risk first", yMax: Math.ceil(total / 4) * 4, yFmt: v => String(Math.round(v)), marker: k,
+    tipFor: x => `<b>${x} runs checked</b>` + d.models.map(mo => `${mo}: ${curves[mo][x].y} failures`).join("<br>") + `<br>Random: ${(total * x / n).toFixed(1)}`,
   });
   $("gain-note").textContent = `Dashed vertical line: the current budget of ${k} checks. ${d.note || ""}`;
-  const parts = +$("c-parts").value || 0, rate = (+$("c-rate").value || 0) / 100, cost = +$("c-cost").value || 0;
-  const recall = caught / total, extra = Math.max(0, parts * rate * (recall - k / n));
-  $("c-extra").textContent = Math.round(extra).toLocaleString("en-IN"); $("c-value").textContent = inr(extra * cost);
-  $("c-note").textContent = `Uses this replay's catch rate: ${pct(recall)} of failures at a ${state.budgetPct}% budget with ${state.model}, against ${state.budgetPct}% for random sampling. A plant backtest replaces this figure.`;
+  const breakdowns = +$("c-parts").value || 0, hours = +$("c-rate").value || 0, cost = +$("c-cost").value || 0;
+  const recall = caught / total, extra = Math.max(0, breakdowns * (recall - k / n));
+  $("c-extra").textContent = extra.toFixed(1); $("c-value").textContent = inr(extra * hours * cost);
+  $("c-note").textContent = `Uses this replay's catch rate: ${pct(recall)} of failures at a ${state.budgetPct}% budget with ${state.model}, against ${state.budgetPct}% for checking at random. It assumes a failure caught early is a breakdown avoided. A plant backtest replaces these figures.`;
 }
 $("budget").addEventListener("input", e => { state.budgetPct = +e.target.value; state.selected = null; renderQuality(); });
 for (const id of ["c-parts", "c-rate", "c-cost"]) $(id).addEventListener("input", renderQuality);
 
 /* ---------- evidence ---------- */
-const METRICS = { recall10: ["Failures caught at a 10% inspection budget", "recall10Mean", "recall10Std", v => pct(v)], recall20: ["Failures caught at a 20% budget", "recall20Mean", "recall20Std", v => pct(v)], averagePrecision: ["Average precision", "apMean", "apStd", v => v.toFixed(2)] };
+const METRICS = { recall10: ["Failures caught at a 10% check budget", "recall10Mean", "recall10Std", v => pct(v)], recall20: ["Failures caught at a 20% budget", "recall20Mean", "recall20Std", v => pct(v)], averagePrecision: ["Average precision", "apMean", "apStd", v => v.toFixed(2)] };
 function renderEvidence() {
   const [title, key, sdKey, f] = METRICS[state.metric];
   $("ev-sub").textContent = `Public manufacturing datasets. Each model sees the same earlier records and ranks the same later records. ${title}, by how many labelled records the plant has.`;
@@ -486,7 +486,7 @@ $("load-sample").addEventListener("click", async () => {
   try {
     const [h, n] = await Promise.all(["sample/history.csv", "sample/today.csv"].map(p => fetch(p).then(r => { if (!r.ok) throw new Error(p); return r.text(); })));
     files.history = h; files.new = n; fillMapping();
-    $("sample-note").textContent = `Loaded ${h.trim().split("\n").length - 1} history rows and ${n.trim().split("\n").length - 1} new cycles.`;
+    $("sample-note").textContent = `Loaded ${h.trim().split("\n").length - 1} history rows and ${n.trim().split("\n").length - 1} current runs.`;
   } catch (err) { $("sample-note").textContent = "Sample files are served when this page is hosted or run with the local server."; }
 });
 $("score-btn").addEventListener("click", async () => {
@@ -497,7 +497,7 @@ $("score-btn").addEventListener("click", async () => {
   try {
     const res = await fetch("/api/score", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ history_csv: files.history, new_csv: files.new, label_column: $("m-label").value, id_column: $("m-id").value || null, budget: state.budgetPct / 100 }) });
     const out = await res.json(); if (!res.ok) throw new Error(out.error || res.statusText);
-    useData({ source: "live", models: [out.model], opModel: out.model, lineLabel: `Live scoring on this host · ${out.scoredRows} cycles in ${out.seconds.toFixed(1)} s`, idLabel: "Part", contextRows: out.contextRows,
+    useData({ source: "live", models: [out.model], opModel: out.model, lineLabel: `Live scoring on this host · ${out.scoredRows} runs in ${out.seconds.toFixed(1)} s`, idLabel: "Unit", contextRows: out.contextRows,
       features: out.features.map(k => ({ key: k, label: k.replace(/_/g, " "), unit: "" })), typical: out.typical, note: "",
       rows: out.rows.map(r => ({ id: r.id, values: r.values, actual: null, scores: { [out.model]: r.score }, reasons: { [out.model]: r.reasons } })) });
     status.textContent = ""; go("operator");
@@ -528,12 +528,12 @@ function renderAll() {
 }
 $("tabs").addEventListener("click", e => { if (e.target.dataset.view) go(e.target.dataset.view); });
 const TOUR = [
-  ["setup", "1. The plant supplies two exports", "Past machine cycles with pass/fail results, and today's cycles. No new sensors and no model training for this plant. The pretrained model reads the history as examples."],
-  ["operator", "2. The operator opens the shift queue", "Every cycle is scored. The queue shows only as many parts as the shift can check, riskiest first, with the readings that drove each flag."],
-  ["operator", "3. Inspect, log, move on", "Select a part to see its readings against typical values and the plant's suggested checks. Press “Inspect and log the result”, or “Run whole shift” to replay every check.", () => {}],
-  ["quality", "4. The quality lead sets the workload", "Move the inspection budget and compare against random sampling and a tuned gradient-boosting baseline at the same number of checks."],
-  ["quality", "5. Put a rupee value on it", "Enter the line's volume, defect rate and cost per escaped defect. The calculator uses the catch rate measured in this replay."],
-  ["evidence", "6. Evidence on public factory data", "The same comparison on public datasets, repeated across how much labelled history a plant has. Random sampling is the dashed line."],
+  ["setup", "1. The plant supplies two exports", "Past machine runs with a known outcome, and the current runs. No new sensors and no model training for this plant. The pretrained model reads the history as examples."],
+  ["operator", "2. The crew opens the priority list", "Every run is scored. The list shows only as many machines as the crew can check, riskiest first, with the readings that drove each flag."],
+  ["operator", "3. Check, log, move on", "Select a run to see its readings against typical values and the plant's suggested checks. Press “Check and log the finding”, or “Run every check” to replay the whole round."],
+  ["quality", "4. The plant head sets the workload", "Move the check budget and compare against checking at random and a tuned gradient-boosting baseline with the same crew."],
+  ["quality", "5. Put a rupee value on it", "Enter breakdowns per month, hours lost per breakdown and the cost of an hour of downtime. The calculator uses the catch rate measured in this replay."],
+  ["evidence", "6. Evidence on public industrial data", "The same comparison on public datasets, repeated across how much history a plant has. Checking at random is the dashed line."],
 ];
 let tourAt = -1;
 function tour(i) {

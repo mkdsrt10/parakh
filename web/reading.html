@@ -1,8 +1,8 @@
 <ul class="checks" style="list-style:disc">
-<li><b>Scania trucks (real) and AI4I milling (synthetic):</b> with no training or tuning, TabICLv2 beat tuned gradient boosting on average precision in 100 of 100 paired runs, at every history size from 100 to 1,600 records.</li>
-<li><b>The gap is widest when a plant has little history.</b> With 100 labelled records on AI4I, the top 10% of the ranking held 61% of the failures with TabICLv2, 45% with tuned gradient boosting and 10% with random checks.</li>
+<li><b>Scania trucks (real) and AI4I milling (synthetic):</b> with no training or tuning, Parakh beat tuned gradient boosting on average precision in 100 of 100 paired runs, at every history size from 100 to 1,600 records.</li>
+<li><b>The gap is widest when a plant has little history.</b> With 100 labelled records on AI4I, the top 10% of the ranking held 61% of the failures with Parakh, 45% with tuned gradient boosting and 10% with random checks.</li>
 <li><b>SECOM semiconductor line (real): inconclusive.</b> Every model is only a little better than random, and each test window holds 4 to 20 failures, so differences between models are within the noise.</li>
-<li><b>Speed:</b> TabICLv2 scores in seconds on a CPU, but it is slower than gradient boosting on the wide Scania data (about 9 to 19 seconds against 1 to 5).</li>
+<li><b>Speed:</b> Parakh scores in seconds on a CPU, but it is slower than gradient boosting on the wide Scania data (about 9 to 19 seconds against 1 to 5).</li>
 <li><b>Limits:</b> two real datasets, one of them inconclusive. AI4I is synthetic. AI4I and Scania histories are random draws, not time-ordered, so drift is not tested there. A plant's own backtest is still required before go-live.</li>
 </ul>
 <p class="muted">Protocol, seeds and every individual run are in <code>benchmark/</code>. The protocol was fixed before the full run.</p>

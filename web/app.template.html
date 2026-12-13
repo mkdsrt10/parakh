@@ -279,7 +279,8 @@ const fmt = v => typeof v === "number" ? (Number.isInteger(v) ? String(v) : (Mat
 const pct = v => `${Math.round(v * 100)}%`;
 const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
 
-const PRIMARY = "TabICLv2";
+const PRIMARY = "TabICLv2"; // data key of the pretrained model; shown to users as "Parakh"
+const NAME = m => ({ "TabICLv2": "Parakh", "GB tuned": "Tuned gradient boosting", "GB default": "Default gradient boosting" }[m] || m);
 const SERIES = { "TabICLv2": "var(--s1)", "GB tuned": "var(--s2)", "GB default": "var(--s3)", "Logistic regression": "var(--s4)", "Gradient boosting": "var(--s2)" };
 const state = { view: "operator", data: null, model: PRIMARY, budgetPct: 10, selected: null, logged: new Map(), metric: "recall10", live: false };
 
@@ -319,7 +320,7 @@ function renderOperator() {
   const d = state.data, model = d.opModel, queue = ranked(model).slice(0, budgetN());
   if (!state.selected || !queue.some(r => r.id === state.selected)) state.selected = (queue.find(r => !state.logged.has(r.id)) || queue[0]).id;
   const done = queue.filter(r => state.logged.has(r.id)), found = done.filter(r => state.logged.get(r.id) === "fail").length;
-  $("op-sub").textContent = `${d.lineLabel}. Ranked by ${model} from ${d.contextRows.toLocaleString()} earlier runs with known outcomes.`;
+  $("op-sub").textContent = `${d.lineLabel}. Ranked by ${NAME(model)} from ${d.contextRows.toLocaleString()} earlier runs with known outcomes.`;
   $("k-scored").textContent = d.rows.length; $("k-budget").textContent = `${queue.length} (${state.budgetPct}%)`;
   $("k-done").textContent = `${done.length} / ${queue.length}`; $("k-found").textContent = found;
   $("op-run").hidden = d.source !== "replay";
@@ -417,7 +418,7 @@ function gain(model) { let c = 0; return [{ x: 0, y: 0 }, ...ranked(model).map((
 function renderQuality() {
   const d = state.data, n = d.rows.length, k = budgetN(), labelled = d.rows.every(r => r.actual === 0 || r.actual === 1);
   $("budget").value = state.budgetPct; $("budget-out").textContent = `${state.budgetPct}% · ${k} of ${n} runs`;
-  $("model-seg").replaceChildren(...d.models.map(mo => el("button", { "aria-pressed": String(mo === state.model), text: mo, onclick: () => { state.model = mo; renderQuality(); } })));
+  $("model-seg").replaceChildren(...d.models.map(mo => el("button", { "aria-pressed": String(mo === state.model), text: NAME(mo), onclick: () => { state.model = mo; renderQuality(); } })));
   $("q-note").textContent = labelled ? "" : "Outcomes are not known yet for live scoring. Log findings, or run a backtest, to fill this view.";
   if (!labelled) { for (const id of ["q-caught", "q-random", "q-lift", "q-missed", "c-extra", "c-value"]) $(id).textContent = "–"; $("gain").replaceChildren(); $("gain-legend").replaceChildren(); $("gain-note").textContent = ""; $("c-note").textContent = ""; return; }
   const total = d.rows.filter(r => r.actual === 1).length, curves = Object.fromEntries(d.models.map(mo => [mo, gain(mo)]));
@@ -425,17 +426,17 @@ function renderQuality() {
   $("q-caught").textContent = `${caught} of ${total}`; $("q-random").textContent = random.toFixed(1);
   $("q-lift").textContent = `${(caught / random).toFixed(1)}×`; $("q-missed").textContent = total - caught;
   const xs = Array.from({ length: n + 1 }, (_, i) => i);
-  legend($("gain-legend"), [...d.models.map(mo => [mo, SERIES[mo]]), ["Random checks", "var(--neutral)", true]]);
+  legend($("gain-legend"), [...d.models.map(mo => [NAME(mo), SERIES[mo]]), ["Random checks", "var(--neutral)", true]]);
   lineChart($("gain"), {
     series: [...d.models.map(mo => ({ color: SERIES[mo], points: curves[mo] })), { color: "var(--neutral)", dash: true, points: [{ x: 0, y: 0 }, { x: n, y: total }] }],
     xs, xTickLabels: [0, .25, .5, .75, 1].map(f => [Math.round(n * f), String(Math.round(n * f))]), xLabel: "Runs checked, highest risk first", yMax: Math.ceil(total / 4) * 4, yFmt: v => String(Math.round(v)), marker: k,
-    tipFor: x => `<b>${x} runs checked</b>` + d.models.map(mo => `${mo}: ${curves[mo][x].y} failures`).join("<br>") + `<br>Random: ${(total * x / n).toFixed(1)}`,
+    tipFor: x => `<b>${x} runs checked</b>` + d.models.map(mo => `${NAME(mo)}: ${curves[mo][x].y} failures`).join("<br>") + `<br>Random: ${(total * x / n).toFixed(1)}`,
   });
   $("gain-note").textContent = `Dashed vertical line: the current budget of ${k} checks. ${d.note || ""}`;
   const breakdowns = +$("c-parts").value || 0, hours = +$("c-rate").value || 0, cost = +$("c-cost").value || 0;
   const recall = caught / total, extra = Math.max(0, breakdowns * (recall - k / n));
   $("c-extra").textContent = extra.toFixed(1); $("c-value").textContent = inr(extra * hours * cost);
-  $("c-note").textContent = `Uses this replay's catch rate: ${pct(recall)} of failures at a ${state.budgetPct}% budget with ${state.model}, against ${state.budgetPct}% for checking at random. It assumes a failure caught early is a breakdown avoided. A plant backtest replaces these figures.`;
+  $("c-note").textContent = `Uses this replay's catch rate: ${pct(recall)} of failures at a ${state.budgetPct}% budget with ${NAME(state.model)}, against ${state.budgetPct}% for checking at random. It assumes a failure caught early is a breakdown avoided. A plant backtest replaces these figures.`;
 }
 $("budget").addEventListener("input", e => { state.budgetPct = +e.target.value; state.selected = null; renderQuality(); });
 for (const id of ["c-parts", "c-rate", "c-cost"]) $(id).addEventListener("input", renderQuality);
@@ -447,7 +448,7 @@ function renderEvidence() {
   $("ev-sub").textContent = `Public manufacturing datasets. Each model sees the same earlier records and ranks the same later records. ${title}, by how many labelled records the plant has.`;
   $("metric-seg").replaceChildren(...Object.entries(METRICS).map(([k, v]) => el("button", { "aria-pressed": String(k === state.metric), text: v[0], onclick: () => { state.metric = k; renderEvidence(); } })));
   const models = [...new Set(SUMMARY.datasets.flatMap(ds => ds.curve.map(c => c.model)))];
-  legend($("ev-legend"), [...models.map(mo => [mo, SERIES[mo] || "var(--neutral)"]), ["Random checks", "var(--neutral)", true]]);
+  legend($("ev-legend"), [...models.map(mo => [NAME(mo), SERIES[mo] || "var(--neutral)"]), ["Random checks", "var(--neutral)", true]]);
   $("ev-charts").replaceChildren(...SUMMARY.datasets.map(ds => {
     const sizes = [...new Set(ds.curve.map(c => c.contextSize))].sort((a, b) => a - b), idx = Object.fromEntries(sizes.map((s, i) => [s, i]));
     const rand = state.metric === "averagePrecision" ? ds.random.averagePrecision : ds.random[state.metric];
@@ -458,14 +459,14 @@ function renderEvidence() {
       series: [...models.filter(mo => ds.curve.some(c => c.model === mo)).map(mo => ({ color: SERIES[mo] || "var(--neutral)", dots: true, points: sizes.filter(s => get(mo, s)).map(s => ({ x: idx[s], y: get(mo, s)[key] })) })),
         { color: "var(--neutral)", dash: true, points: [{ x: 0, y: rand }, { x: sizes.length - 1, y: rand }] }],
       xs: sizes.map((_, i) => i), xTickLabels: sizes.map((s, i) => [i, s.toLocaleString()]), xLabel: "Labelled records available", yMax: state.metric !== "averagePrecision" ? Math.min(1, Math.ceil(yMax * 5) / 5) : Math.ceil(yMax * 10) / 10, yFmt: f, w: 380, h: 270,
-      tipFor: i => `<b>${sizes[i].toLocaleString()} records</b>` + models.map(mo => get(mo, sizes[i])).filter(Boolean).map(c => `${c.model}: ${f(c[key])} ± ${f(c[sdKey])}`).join("<br>") + `<br>Random: ${f(rand)}`,
+      tipFor: i => `<b>${sizes[i].toLocaleString()} records</b>` + models.map(mo => get(mo, sizes[i])).filter(Boolean).map(c => `${NAME(c.model)}: ${f(c[key])} ± ${f(c[sdKey])}`).join("<br>") + `<br>Random: ${f(rand)}`,
     });
     return el("div", { class: "card" }, el("h2", { text: ds.name }), el("p", { class: "muted", text: `${ds.kind === "real" ? "Real production data" : "Synthetic process data"} · ${ds.rows.toLocaleString()} records · ${(ds.prevalence * 100).toFixed(1)}% failures in test · ${Math.max(...ds.curve.map(c => c.runs))} runs per point` }), host);
   }));
   $("ev-reading").innerHTML = SUMMARY.reading || "";
   const head = ["Dataset", "Records", "Model", "Runs", "Caught at 20% budget", "Caught at 10% budget", "Average precision", "ROC AUC", "Seconds"];
   $("ev-table").replaceChildren(el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: i > 0 && i !== 2 ? "num" : "", text: h })))),
-    el("tbody", {}, SUMMARY.datasets.flatMap(ds => ds.curve.map(c => el("tr", {}, el("td", { text: ds.name }), el("td", { class: "num", text: c.contextSize.toLocaleString() }), el("td", { text: c.model }), el("td", { class: "num", text: String(c.runs) }),
+    el("tbody", {}, SUMMARY.datasets.flatMap(ds => ds.curve.map(c => el("tr", {}, el("td", { text: ds.name }), el("td", { class: "num", text: c.contextSize.toLocaleString() }), el("td", { text: NAME(c.model) }), el("td", { class: "num", text: String(c.runs) }),
       el("td", { class: "num", text: `${pct(c.recall20Mean)} ± ${pct(c.recall20Std)}` }), el("td", { class: "num", text: `${pct(c.recall10Mean)} ± ${pct(c.recall10Std)}` }), el("td", { class: "num", text: `${c.apMean.toFixed(3)} ± ${c.apStd.toFixed(3)}` }), el("td", { class: "num", text: c.aucMean.toFixed(3) }), el("td", { class: "num", text: c.secondsMean.toFixed(1) }))))));
 }
 
@@ -505,7 +506,7 @@ $("score-btn").addEventListener("click", async () => {
 });
 async function detectLive() {
   try { const r = await fetch("/api/health", { cache: "no-store" }); const j = await r.json(); state.live = !!j.ok; state.liveModel = j.model; } catch (e) { state.live = false; }
-  $("mode-pill").textContent = state.live ? `Live: ${state.liveModel} on this host` : "Hosted replay";
+  $("mode-pill").textContent = state.live ? `Live: ${NAME(state.liveModel)} on this host` : "Hosted replay";
   $("mode-pill").className = "mode" + (state.live ? " live" : "");
   $("setup-where").textContent = state.live ? "This page is served by the Parakh host on this machine. Files you choose are scored here and never leave it."
     : "This hosted page replays scores that were computed offline on public data. To score your own files, run the open-source host on any machine inside the plant:";
